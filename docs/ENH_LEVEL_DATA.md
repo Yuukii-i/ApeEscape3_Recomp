@@ -80,3 +80,11 @@ These replace the matching statements above.
 - With all points used, the player model assembles correctly in bind pose (arms out), not in its animated pose.
 - Supersedes the "floor triangles" OPEN item and the counts above. Reader: logs/level/viffix.py + export_obj.py.
 - Not shown: completeness of parts of either level outside these two views.
+
+## Up axis and the game's own shadows (2026-11-28)
+- [CONFIRMED beach/castle RAM dumps] Game view matrix maps world +Y to screen up. Earlier "world up is -Y" was
+  wrong, and OBJ exports made with it were upside down (re-exported unflipped).
+- OPEN: `fx_effects.frag` and `default.ini` (`sun.dir` y -0.8) assume -Y up; settle with the scenery debug view.
+- [CONFIRMED beach dump, geometry] The dark patch by the table: a ray hits `piece_91d360` 0.5 units above the floor
+  piece; a lit spot hits only floor. All 115 level triangles of that piece, and all 208 of `piece_91da00`, hover
+  above another surface. [INFERRED] these are drawn shadow overlays; colour/blend state not decoded.

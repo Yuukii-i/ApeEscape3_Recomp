@@ -70,6 +70,10 @@ This is also the test that the renderer's camera and the record positions share 
   unavailable, the existing behaviour remains.
 - The game's baked-in lighting stays; shadow strength per zone keeps scenes from going muddy.
 
+### 4. The game's drawn shadows (added 2026-11-28)
+Some scenery shadows are separate overlay geometry. A later step hides the confirmed ones, only while Enhanced
+is on **and** our scenery shadows are actually showing. Otherwise the game draws them as always.
+
 ## Order of work and checks
 
 | Step | Done when |

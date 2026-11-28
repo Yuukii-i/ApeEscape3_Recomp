@@ -136,6 +136,10 @@ flight finish; `void sceneryDrawLines(const float clipFromWorld[16]);` (column-m
 - [ ] **Step 1: implement.** Quiet build succeeds.
 - [ ] **Step 2: run castle and beach, view 4**, screenshots from at least three camera angles each. Expected:
   lines on walls and floor, HUD untouched, no lines at title, menus or movies; Review Focus 1, 3 and 4 tried.
+- [ ] **Step 2b: settle which way is up.** In guest memory `+Y` is up (game view matrix, beach and castle), but
+  `fx_effects.frag` assumes `-Y` and `enhanced/levels/default.ini` has `sun.dir` y = -0.8. If the lines sit
+  correctly, the renderer and memory share one space, so fix the shader's height-fog sign, the sun default and
+  any map "up" vector to match before Task SC.
 - [ ] **Step 3: commit** `feat(render): scenery debug view`.
 - [ ] **Step 4: STOP. The user checks alignment while playing before Task SC.**
 
@@ -151,7 +155,7 @@ map is bound when scenery is unavailable.
 
 **Values:**
 - 4096 x 4096 depth map, orthographic, covering 1000 world units to each side of the camera position, 4000
-  units along the sun each way. World up is `-Y`.
+  units along the sun each way. Up axis: whatever Task SB shows (see its Step 2); do not assume.
 - The centre moves only in whole texels in light space. Redraw only when that centre, the sun direction or the
   scenery generation changes.
 - Shader: new `sceneryShadow(Surface, vec3 n)`; compare filter over a 5x5 tent, sample spacing
@@ -168,3 +172,19 @@ map is bound when scenery is unavailable.
   including behind the camera; no stripes on lit floors; steady while turning (video or consecutive frames).
 - [ ] **Step 4: Original-mode check** at the same spots: no visible difference.
 - [ ] **Step 5: user judges. Then commit** `feat(render): sun shadows from level scenery`, push branch, open PR.
+
+### Task SD: hide the game's drawn shadow overlays (after SC; needs its own task spec)
+
+**Rule (user requirement):** overlays are skipped ONLY while all of these hold: Enhanced is on, our scenery
+shadows are enabled with strength above 0, and scenery for the current zone is available. In every other case,
+Original mode included, the game draws exactly what it always draws. The decision is re-evaluated every frame,
+so switching modes restores them at once.
+
+- Skip the draw of the identified piece; never change the game's data in memory.
+- Candidates: pieces whose level triangles hover just above another surface (`docs/ENH_LEVEL_DATA.md`). That
+  also matches water layers and other decals, so a debug option highlights each candidate and the user confirms
+  which ones to hide, saved per zone.
+- Character blob shadows stay until characters cast shadows.
+- To settle before the spec: colour/blend state of the candidates, and where to skip the draw.
+- Checks: Original unchanged at fixed spots; toggle Enhanced repeatedly; shadows off with Enhanced on keeps
+  the game's shadows; zone change.
