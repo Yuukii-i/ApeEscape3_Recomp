@@ -1,6 +1,15 @@
 # Frame generation (FSR and DLSS): feasibility and plan (2026-11-28)
 
-Status: not implemented. Checked from documentation and our code; nothing downloaded or installed.
+Status (2026-11-28, later): the user approved the downloads. AMD FidelityFX SDK v1.1.4 (MIT) and
+NVIDIA Streamline v2.14.16 are unpacked under `external/` (git-ignored); the main DLLs are validly
+signed by AMD and NVIDIA. FSR is being integrated (`docs/tasks/FSR1.md`, `FSR2.md`).
+
+**DLSS is on hold: licence conflict.** The engine (`PS2Recomp`) is GPLv3. NVIDIA's RTX SDK licence
+forbids using the SDK in any way that would make it subject to an open source licence, and GPLv3 does
+not allow distributing a program combined with proprietary libraries. Private use on one's own PC is
+not distribution; publishing the port with DLSS would likely breach one of the two. The NVIDIA licence
+also requires notifying NVIDIA before a commercial release and showing its marks in an application
+that uses DLSS. This is not legal advice.
 
 ## What both need from us
 
