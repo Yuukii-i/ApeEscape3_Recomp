@@ -2,7 +2,11 @@
 
 Status (2026-11-28, later): the user approved the downloads. AMD FidelityFX SDK v1.1.4 (MIT) and
 NVIDIA Streamline v2.14.16 are unpacked under `external/` (git-ignored); the main DLLs are validly
-signed by AMD and NVIDIA. FSR is being integrated (`docs/tasks/FSR1.md`, `FSR2.md`).
+signed by AMD and NVIDIA.
+
+**FSR frame generation works (first version):** `PS2X_FRAMEGEN=fsr` or the F1 panel (Graphics, restart
+needed); default off. Camera motion only. `PS2X_FSR_DIAG=1` prints per-second counters. The DLL is
+copied next to the game only when the SDK is present under `external/fsr/sdk`.
 
 **DLSS is on hold: licence conflict.** The engine (`PS2Recomp`) is GPLv3. NVIDIA's RTX SDK licence
 forbids using the SDK in any way that would make it subject to an open source licence, and GPLv3 does
