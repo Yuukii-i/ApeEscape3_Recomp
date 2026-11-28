@@ -82,3 +82,6 @@ mods/
 ps2x.ini
 
 backups/
+
+# third-party SDKs downloaded for frame generation (not redistributed)
+external/
