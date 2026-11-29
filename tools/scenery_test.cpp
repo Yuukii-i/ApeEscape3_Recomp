@@ -56,6 +56,7 @@ int main(int argc, char **argv) {
 
     RdScenery out;
     rdSceneryDecode(buf.data(), buf.size(), out);
-    std::printf("pieces=%zu triangles=%zu\n", out.pieces.size(), out.triangleCount());
+    std::printf("pieces=%zu triangles=%zu shadowModels=%zu\n",
+                out.pieces.size(), out.triangleCount(), out.shadowModels.size()); // FEAT-SCN5
     return 0;
 }

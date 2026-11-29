@@ -181,10 +181,10 @@ Original mode included, the game draws exactly what it always draws. The decisio
 so switching modes restores them at once.
 
 - Skip the draw of the identified piece; never change the game's data in memory.
-- Candidates: pieces whose level triangles hover just above another surface (`docs/ENH_LEVEL_DATA.md`). That
-  also matches water layers and other decals, so a debug option highlights each candidate and the user confirms
-  which ones to hide, saved per zone.
+- Which pieces (settled 2026-11-28): models whose name strings contain `kage` (shadow), e.g. `f_sea_kage01`. Beach: 3
+  models; castle: none (its shadows are painted in). This replaces the earlier "floats above a surface" guess and the
+  per-zone confirmation; a "Keep game's drawn shadows" switch covers comparison and wrong matches.
+- Skip point: the guest model draw 0x003B45E8, by model address.
 - Character blob shadows stay until characters cast shadows.
-- To settle before the spec: colour/blend state of the candidates, and where to skip the draw.
 - Checks: Original unchanged at fixed spots; toggle Enhanced repeatedly; shadows off with Enhanced on keeps
   the game's shadows; zone change.

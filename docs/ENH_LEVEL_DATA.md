@@ -97,3 +97,9 @@ These replace the matching statements above.
   `+0x32` = 1 too, and are excluded. [INFERRED] radius-15 records with this node are small animated objects.
 - [CONFIRMED user] Sun shadows from the scenery look correct on the beach and can be aimed to match the game's light.
 - Not measured: back-to-back frame time with shadows off/on; Original-mode picture comparison.
+
+## The game's drawn shadows (2026-11-28, built)
+- Materials are tree nodes of type 0x25; the node's 4th word points to the name. Shadow materials contain `kage`.
+- Some models mix objects and their shadow material (level select table, platform). Only models whose materials are ALL
+  `kage` are skipped; mixed models draw as always and their shadow part still shows next to ours.
+- [CONFIRMED user] Beach and level select: no missing geometry; beach game shadows gone, ours match PCSX2's placement.
