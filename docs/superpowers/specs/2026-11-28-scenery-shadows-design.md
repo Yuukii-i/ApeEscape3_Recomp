@@ -105,3 +105,26 @@ Shadow map size and filter, bias method, scan scheduling, how geometry is handed
 - Other drawing routes (`0x25364C`, `0x2692DC`) are unexamined; something drawn only that way would
   cast no shadow.
 - The game uses two cameras in some frames; the renderer already picks the one drawing most points.
+
+## Character shadows (approach approved 2026-11-28)
+
+**Approaches considered:** A: reuse the posed triangles the game already sends the renderer each frame (picked);
+B: decode skeletons and animation and pose them ourselves (off-screen characters too, much more reverse engineering);
+C: capture inside the game's posing routine (more fragile than A, same gaps).
+
+- The skinned path hands the renderer finished points in the camera's space; world position = inverse(camera) * point.
+- Those triangles are drawn each frame into a second, small sun map near the camera, combined with the scenery map.
+- Only characters drawn this frame cast. Triangles that go through the game's clipping path are not included.
+- Step 1: pick the triangles and show them (user checks). Step 2: shadows. Step 3: hide the game's blob shadows,
+  only while ours show, with the existing keep switch.
+- Unproven: that the triangle set is complete (including sides facing away from the camera), and that only
+  characters use this path.
+
+
+## Near and far scenery maps (user approved 2026-11-29)
+
+The single scenery map (2000 units wide around the camera) left distant scenery unlit by it, so the covered edge moved
+with the player, and nearby edges were jagged. Replaced by two maps: a near one (500 units wide, ahead of the camera,
+four times sharper) and a far one fitted to the whole level, redrawn only when the level or sun changes.
+Character shadow gaps keep the previous character map for a few frames. Frame generation also causes blinking with
+effects on (hypothesis FG1); that is a separate, open issue.

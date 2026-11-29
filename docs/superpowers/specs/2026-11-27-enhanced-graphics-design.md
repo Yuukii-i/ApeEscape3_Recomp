@@ -26,7 +26,7 @@ models, textures and grass. Those parts are **not** in scope; only the lighting 
 ## Not goals
 
 - Ray or path tracing.
-- New or changed models, textures or scenery (this removes the earlier swaying-grass idea).
+- New or changed models or textures. (Small added geometry was excluded here at first; it is in scope again, below.)
 - Frame generation (separate later work).
 - The OpenGL backend: Enhanced is Vulkan only.
 
@@ -148,3 +148,23 @@ panel layout.
 ## Open questions
 
 - Names and placement of the switch in the game's own options menu (later).
+
+## Added later: small scenery geometry (user, 2026-11-29)
+
+In scope as a planned later stage: very simple added geometry such as grass blades and pebbles, with a fake wind
+sway for blades. The game's own models and textures stay unchanged.
+
+- Placed on suitable surfaces of the level scenery we already read; surface material names are the first thing to try
+  for choosing them (not yet checked on a grassy level).
+- Drawn only in Enhanced, switchable, tuned per level and zone. Must match the ground colour, sit correctly behind
+  characters and scenery, and take fog and shadows.
+- Order: after the lighting work (sun and shade colour, surface shading), so it is lit correctly from the start.
+- Nothing game-derived is stored: placement is computed on the player's machine.
+
+
+## Added later: visible sun and moon (user observation, 2026-11-29)
+
+While playing, the user expected to catch the sun in their face. Wanted: a disc and glow in the light's direction,
+with a lens flare, hidden behind geometry; the same system serves as a moon. Per level/zone, switchable. Keep the
+game's sky: where it already paints a sun or moon, draw no disc and aim the light at it. This is presence, not a
+lighting fix; it goes with or after the warm sunlight / cool shade work.
