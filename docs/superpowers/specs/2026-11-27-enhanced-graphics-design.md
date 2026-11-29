@@ -183,3 +183,9 @@ Approaches, all three to be done in this order, each judged by the user before t
 - C. Real surface normals carried from the model data. Smoothest, largest.
 
 Not now: placed lamps, night levels going near black.
+
+## Atmosphere (agreed 2026-11-29, before step B)
+
+Haze that warms toward the sun, light rays that follow our shadow maps, softer bloom and gentle highlight
+roll-off. All have settings in the level and zone files so they can be tuned while the game runs. The older
+screen-space light shafts stay as they are. No ray tracing. Judged by the user on the beach.
