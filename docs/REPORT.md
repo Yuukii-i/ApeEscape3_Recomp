@@ -1,22 +1,12 @@
-Task SA
+Task SB3
 
-Implemented the guest-memory scenery decoder, standalone test, scanning service, and runtime/CMake hooks (Steps 1-3, no rendering).
+Wrapped `rd_scenery_vk.inc` and its forward declarations in `rd_gfx_vk.cpp` in an anonymous namespace inside `rdgfx_vk` (`// FIX-SCN3`), matching `void sceneryDestroy()` at line 865.
 
-## Files
-- `PS2Recomp/ps2xRuntime/src/lib/render/rd_scenery_decode.h` (22 lines, existing, kept as-is)
-- `PS2Recomp/ps2xRuntime/src/lib/render/rd_scenery_decode.cpp` (481 lines, new)
-- `PS2Recomp/ps2xRuntime/src/lib/render/rd_scenery.h` (11 lines, new)
-- `PS2Recomp/ps2xRuntime/src/lib/render/rd_scenery.cpp` (164 lines, new)
-- `tools/scenery_test.cpp` (61 lines, new)
-- `tools/scenery_test.bat` (11 lines, new)
-- `PS2Recomp/ps2xRuntime/CMakeLists.txt` (edited: added `rd_scenery_decode.cpp` and `rd_scenery.cpp` next to `rd_enhance_profile.cpp`, marked `# FEAT-SCN1`)
-- `PS2Recomp/ps2xRuntime/src/lib/ps2_runtime.cpp` (edited: included `render/rd_scenery.h`, added `ps2xSceneryTick` next to `ps2xEnhanceProfileTick` and `ps2xSceneryShutdown` on normal exit, marked `// FEAT-SCN1`)
+## Edited Line Ranges
+- `PS2Recomp/ps2xRuntime/src/lib/render/rd_scenery_vk.inc`: lines 3 and 377 (`namespace { // FIX-SCN3` ... `} // namespace // FIX-SCN3`).
+- `PS2Recomp/ps2xRuntime/src/lib/render/rd_gfx_vk.cpp`: lines 4112-4115 (wrapped `sceneryEnsureBuffers()` and `sceneryDrawLines(...)` in `namespace { // FIX-SCN3` ... `} // namespace // FIX-SCN3`).
 
-## Standalone Test Results
-Compiled `scenery_test.cpp` and `rd_scenery_decode.cpp` with MSVC (`/std:c++20 /O2 /W3`) and `rd_scenery.cpp` (`/c /std:c++20 /W3`):
-- `logs/level/castle_a_pcsx2_ram.bin`: `pieces=26 triangles=28260`
-- `logs/level/beach2_pcsx2_ram.bin`: `pieces=45 triangles=24962`
-- `--garbage`: `garbage ok`
+## Verification
+- Verified by reading `rd_gfx_vk.cpp` (lines 864-874, 4110-4120) and `rd_scenery_vk.inc` (lines 1-6, 370-377): all `scenery*` declarations and definitions are in `rdgfx_vk::<anonymous namespace>`. Build/run skipped per instructions.
 
-## Notes / Spec Deviations
-- `C:\ApeEscape3_Recomp\build\` is not writable from the sandbox (`Access is denied`), so the test binary was compiled to `%TEMP%\scenery_test.exe` for verification. `tools/scenery_test.bat` targets `/Febuild\scenery_test.exe /Fo%TEMP%\` for normal non-sandboxed execution.
+STATUS: DONE
