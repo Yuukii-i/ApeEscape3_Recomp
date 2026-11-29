@@ -189,3 +189,11 @@ Not now: placed lamps, night levels going near black.
 Haze that warms toward the sun, light rays that follow our shadow maps, softer bloom and gentle highlight
 roll-off. All have settings in the level and zone files so they can be tuned while the game runs. The older
 screen-space light shafts stay as they are. No ray tracing. Judged by the user on the beach.
+
+## Free camera (agreed 2026-11-29), then placed lights and beams
+
+A floating camera for placing light sources and hand-placed light beams (screen-space and shadow-map rays give no
+clear beams with the sun out of view). It moves the game's own camera, so the game draws and culls from there.
+Controls: one key on/off, hold right mouse to look, W A S D move, Q/E down/up, Shift faster, wheel changes speed.
+The game keeps running and gets no pad input while flying. Original and Enhanced both.
+Hook: the camera view-matrix builder (0x406558, called from 0x359EF8; golden_pcsx2.md s33).
