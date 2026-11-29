@@ -332,3 +332,14 @@ Every [+0x58] value differs per group (never reused). One pair per group, about 
 - Routine 0x51E198 runs once per game frame. Elapsed time is in bus clock ticks (one vblank about 2457060); gaps over 20000000 are ignored. Thresholds at +0x360..+0x36C of the object at 0x784700.
 - Settings byte 0x649DD8 enables the half-rate fallback: 1 in levels, 0 while loading. Half-rate flag at 0x784A70, blur counter u32 0x72D498 (0 = no blur).
 - Console, slots 3, 6, 7, 8: the picture stays sharp; the fallback and blur branches were not taken after a level load.
+
+## Beach sun and lens flare (GS dump refs/pcsx2_dumps/ref_sun.zst, one frame, 2026-11-29)
+Screen 512x448, fbp 0x0000 psm00. After the 3D scene, before the HUD. No GS->EE readbacks anywhere in the dump.
+1. Sprite over the sun's 24x24 rect (x171..195, y106..130): rgba 0, TEST 0x31001 (alpha never, FB only, Z always): clears alpha.
+2. Same rect, z=0, rgba alpha 0x80, TEST 0x51001 (Z >= buffer): alpha 0x80 only where nothing wrote depth (open sky).
+3. Textured sprite: the frame (tbp 0) -> 16x16 in fbp 0x0E00 (width 128). 4. Reduces fbp 0x0E00 onto itself further.
+5. Sprite 512x448 into fbp 0 textured from tbp 0x0E00, ALPHA A,B,C,D=0,1,2,1 FIX=0: colour unchanged, only ALPHA written
+   = fraction of the rect that was sky.
+6. Four flare/sun draws (textures tbp 0x3FA0, 0x2C20, 0x2F40, 0x2F80; Z always at 0xFFFFFFFF) with ALPHA 0,2,1,1:
+   Cs * Ad + Cd, i.e. additive, scaled by that visibility alpha.
+7. Full-screen sprite afterwards restores the buffer (TEST 0x31001, FB only).
