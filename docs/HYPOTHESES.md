@@ -725,3 +725,4 @@ LA-SHAFT (user play + logs/lt_c_err.txt): shafts show when looking at the sun; c
 LA4 result (user play): no character rays, but also no streaks, only a brighter sun. Fix = Task LA5 (old bright source + near-distance cut).
 LA5 result (user play): screen shafts only when looking at the sun (inherent to screen-space); user saw no beams with sun out of view. Decision: hand-placed light beams, after a free camera. Rays side-scatter visibility not confirmed in play.
 FC1 CONFIRMED (user play, screenshot): free camera moves the game camera and the level draws from there. Monkeys/enemies do not appear when only the camera moves forward; [INFERRED] activation follows the player position, not verified.
+LP1 CONFIRMED (user play, halloween_a and seaside_a): lamps work and persist. Feedback: placing at the camera is inaccurate (wants a cursor); some lamps look noisy (cause not known); halloween night looks like day with current lighting, needs a darkening control.

@@ -197,3 +197,12 @@ clear beams with the sun out of view). It moves the game's own camera, so the ga
 Controls: one key on/off, hold right mouse to look, W A S D move, Q/E down/up, Shift faster, wheel changes speed.
 The game keeps running and gets no pad input while flying. Original and Enhanced both.
 Hook: the camera view-matrix builder (0x406558, called from 0x359EF8; golden_pcsx2.md s33).
+
+## Placed lamps (agreed 2026-11-29); hand-placed beams follow
+
+- Placed from the free camera at the camera's position; edited in an F1 list (colour, strength, size, move to
+  camera, delete). Per zone, in `<stage>.lights.ini` beside the settings files, reloaded when the file changes.
+- A lamp adds light to what is already painted (multiplies the picture's colour), fading to zero at its radius.
+  No shadows from lamps yet. Up to 32 per zone. Enhanced only.
+- Markers show where lamps are while the free camera is on.
+- Later: beams (position, direction, width, length, strength); a key that brings the character to the camera.
