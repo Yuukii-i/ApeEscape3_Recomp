@@ -168,3 +168,18 @@ While playing, the user expected to catch the sun in their face. Wanted: a disc 
 with a lens flare, hidden behind geometry; the same system serves as a moon. Per level/zone, switchable. Keep the
 game's sky: where it already paints a sun or moon, draw no disc and aim the light at it. This is presence, not a
 lighting fix; it goes with or after the warm sunlight / cool shade work.
+
+## Sunlight and shade (agreed 2026-11-29)
+
+Goal: lit places read as sunlit and shade as shade, without relighting from black. The game's painted-in
+lighting stays the base; light is pushed up or down from it. Always switchable, strength per level and zone.
+
+Approaches, all three to be done in this order, each judged by the user before the next:
+
+- A. Tint by shadow: sunlit areas warmer and brighter, shadowed areas cooler and darker, from the
+  existing shadow maps. Smallest. Includes pointing our shadows at the sun the game draws.
+- B. A plus surface direction: shade gradually by the angle to the sun, estimated from depth. More volume;
+  low-polygon models may look faceted.
+- C. Real surface normals carried from the model data. Smoothest, largest.
+
+Not now: placed lamps, night levels going near black.
