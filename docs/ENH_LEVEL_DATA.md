@@ -88,3 +88,12 @@ These replace the matching statements above.
 - [CONFIRMED beach dump, geometry] The dark patch by the table: a ray hits `piece_91d360` 0.5 units above the floor
   piece; a lit spot hits only floor. All 115 level triangles of that piece, and all 208 of `piece_91da00`, hover
   above another surface. [INFERRED] these are drawn shadow overlays; colour/blend state not decoded.
+
+## In-game results (2026-11-28, our build)
+- [CONFIRMED log] Decoder counts in our build match the PCSX2 dumps (castle_a, seaside_a).
+- [CONFIRMED user] Debug lines sit on the scenery without drift: the renderer camera and record positions share one
+  space, +Y up.
+- [CONFIRMED dumps] Models containing a type 0x31 node are skinned (enemies, monkeys, player); they carry flag
+  `+0x32` = 1 too, and are excluded. [INFERRED] radius-15 records with this node are small animated objects.
+- [CONFIRMED user] Sun shadows from the scenery look correct on the beach and can be aimed to match the game's light.
+- Not measured: back-to-back frame time with shadows off/on; Original-mode picture comparison.
