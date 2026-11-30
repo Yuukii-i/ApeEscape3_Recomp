@@ -1,38 +1,25 @@
-Task GL11
+Task GL12
 
-## Removed
-1. **`PS2Recomp/ps2xRuntime/src/lib/render/rd_view.cpp`**:
-   - `RdGroundReplayState` / `s_groundReplay` (including `Combo`, `comboCount`, `stateCacheOn` from `FEAT-GROUNDPIC` / `FEAT-GROUNDPIC3`).
-   - `rdReplayGroundBatches()` and `ps2xRdGroundHasReplayDraws()`.
-   - `Pending3dDraw::caster` field, `canMerge` `caster` check, `pending3d.caster` assignment, and all `s_groundReplay` clearing/recording/combo-counting in `flushPending3d`.
-   - `ps2xEnhanceSetGroundReplayFn(&rdReplayGroundBatches)` registration call.
-2. **`PS2Recomp/ps2xRuntime/src/lib/render/rd_gfx_vk.cpp`**:
-   - Forward declaration `bool ps2xRdGroundHasReplayDraws();`.
-   - Definition of `ps2xEnhanceSetGroundReplayFn(void (*fn)())`.
-3. **`PS2Recomp/ps2xRuntime/src/lib/render/rd_enhance.h`**:
-   - Declaration `void ps2xEnhanceSetGroundReplayFn(void (*fn)());`.
-4. **`PS2Recomp/ps2xRuntime/src/lib/render/rd_enhance_vk.inc`**:
-   - `groundRawImage`/`groundRawMem`/`groundRawView`/`groundRawLayout`, `groundRawResolveImage`/..., `groundRawDepthImage`/... and their creation/destruction/reset.
-   - `grassGroundImage`/`grassGroundMem`/`grassGroundView`/`grassGroundLayout`/`grassGroundW`/`grassGroundH` and `grassDepthImage`/`grassDepthMem`/`grassDepthView`/`grassDepthLayout` and their creation/destruction/reset (confirmed nothing else reads them: only `enhEnsureGroundDebugSet` and `grass.vert` bindings 1-2, which `grass.vert` no longer uses).
-   - `GrassState` members `groundDebugPool`, `groundDebugSet`, `groundAlphaPipeLayout`, `groundAlphaPipeline`, `groundAlphaSamples`, `groundRenderedThisFrame`, plus `s_groundReplayFn`, `enhanceSetGroundReplayFn`, and cleanup in `enhDestroyGrass`.
-   - `enhEnsureGroundDebugSet()`, `enhEnsureGroundAlphaPipeline()`, and `enhRenderGroundPicture()` (including the blits/copies/barriers into `grassGroundImage` and `grassDepthImage`).
-   - `ColorSampleReq::fromGroundPic`, `readAlpha`, and `cellValid` filtering in `enhanceColorCollect` (colour pick and colour grid readback from the scene image remain intact).
-   - `enhEnsureGrassPipeline` and `enhDrawGrass`: reduced grass descriptor set layout and pool to binding 0 (`GrassUniforms` UBO) only, removed `grassGroundView`/`grassDepthView` checks and descriptor writes.
-   - `enhApply`: removed `s_grass.groundRenderedThisFrame = false`, `view == 7` `enhRenderGroundPicture(useMsaa)` call, `req.fromGroundPic = false`, and `view == 7` debug draw branch.
-5. **`PS2Recomp/ps2xRuntime/shaders/grass.vert`**:
-   - Removed unused `uGrassGround` (binding 1) and `uGrassDepth` (binding 2) sampler declarations; `sampleRootGround` continues returning `inGroundCol.rgb`.
-6. **`PS2Recomp/ps2xRuntime/shaders/fx_debug.frag`**, **`PS2Recomp/ps2xRuntime/src/lib/ps2_debug_panel.cpp`**, **`PS2Recomp/ps2xRuntime/src/lib/config/ps2x_config.cpp`**:
-   - Removed debug view 7 (`pc.uMode.x == 7` in `fx_debug.frag`, `"Ground picture\0"` combo entry in `ps2_debug_panel.cpp`, `"ground"` env var check and `view <= 7` -> `view <= 6` in `ps2x_config.cpp`).
-7. **`PS2Recomp/ps2xRuntime/shaders/grass_ground_alpha.vert`**, **`PS2Recomp/ps2xRuntime/shaders/grass_ground_alpha.frag`**, **`PS2Recomp/ps2xRuntime/CMakeLists.txt`**:
-   - Deleted both `grass_ground_alpha.*` shader files and removed their `PS2X_GRASS_GROUND_ALPHA_*` custom commands and `ps2x_rd_shaders` / `POST_BUILD` copy entries in `CMakeLists.txt`.
-
-## Kept
-- **`PS2Recomp/ps2xRuntime/src/lib/render/rd_grass.cpp`** (`FEAT-GROUNDPIC2`): kept moving-object piece exclusion (`PieceMotionMem`, `s_pieceMoving`, etc.) as instructed.
-- **Colour pick & colour grid readback** in `rd_enhance_vk.inc`: kept reading from the scene image (`srcImage`) as before.
+## Changes (`// FEAT-GRASSPUSH`)
+1. **Pushers (`rd_scenery.h`, `rd_scenery.cpp`)**:
+   - Added `RdGrassPusher` (`x, y, z, radius, isPlayer`) and thread-safe `ps2xSceneryGrassPushers(RdGrassPusher *out, size_t max)` (up to 64).
+   - Populated in `ps2xSceneryTick` for actors whose record name at `rdram + a.record` starts with `"pl_"`, `"ape_"`, or `"zak_"` and whose translation `W[3]` is not `(0, 0, 0)`.
+   - Cleared alongside actor bubbles in `clearActorBubbles()`.
+2. **CPU Push Field Simulation (`rd_grass.h`, `rd_grass.cpp`)**:
+   - Added `RdGrassPushCell`, `kRdGrassPushGridSize = 128`, `kRdGrassPushCellSize = 3.0f`, and `ps2xGrassStepPushField(...)`.
+   - Centres a 128×128×3-unit grid on the `isPlayer` pusher nearest the camera (else the camera), snapped to whole cells, shifting contents on movement and resetting on jumps > 64 cells or when the grass field is empty.
+   - Runs fixed `1/60` s steps (max 4 per frame): pushers within `R = max(radius * reach, 6)` approach target `disp = unit(cell - pusher) * w * strength`, `flat = clamp(w * strength, 0, 1)` (`w = 1 - (d/R)^2`, factor `1 - exp(-20*dt)`), zeroing velocity and recording `y = p.y` while skipping active cells whose `y < p.y - 6`. Unpushed cells return via damped spring (`omega = 2*pi*speed`, `zeta = 1 - 0.8*wobble`).
+   - Logs `[grass] pushers=%zu` at most once per second when the count changes.
+3. **GPU Upload & Shader (`rd_enhance_vk.inc`, `shaders/grass.vert`)**:
+   - Added `pushGrid` (`originX, originZ, cellSize, enabled`) to `GrassUniforms` (updated `static_assert`) and `uGrass`.
+   - Added per-frame host storage buffer `GrassFrameBuf::pushBuf` (`VK_BUFFER_USAGE_STORAGE_BUFFER_BIT`), destroyed in `enhDestroyGrass`, and bound at `set = 0, binding = 1` (`VK_SHADER_STAGE_VERTEX_BIT`) in `s_grass.descSetLayout` / `s_grass.descPool` (shared by both colour and mask passes and their MSAA variants).
+   - In `shaders/grass.vert`: added `samplePushField` (bilinear sample at root with `(cell.y - root.y)` in `[-10, 6]` and 8-cell edge fade), applied `lat += vec3(disp.x, 0, disp.y) * h * t * t` and `vert *= 1 - 0.6 * flat` in `bladeCenter`, and scaled `windVec` and `flutterVec` by `1 - 0.7 * flat`.
+4. **Settings & UI (`rd_enhance.h`, `rd_enhance_profile.cpp`, `ps2_debug_panel.cpp`)**:
+   - Added `pushStrength = 1.0f`, `pushReach = 1.3f`, `pushSpeed = 2.0f`, `pushWobble = 0.8f` to `RdEnhanceSettings::Grass`.
+   - Added `SETTING_FIELD` entries `grass.pushstrength`, `grass.pushreach`, `grass.pushspeed`, `grass.pushwobble`.
+   - Added `"Character push"` tree node with sliders (`0..2`, `0.5..3`, `0.5..5`, `0..1`) and unique ImGui IDs in the F1 Grass section.
 
 ## Verification
-- `Select-String` across all files in `PS2Recomp\ps2xRuntime` for `FEAT-GROUNDPIC|grassGround|grassDepth|uGrassGround|uGrassDepth|grass_ground_alpha|enhRenderGroundPicture|rdReplayGroundBatches|ps2xRdGroundHasReplayDraws|ps2xEnhanceSetGroundReplayFn|enhanceSetGroundReplayFn|groundRaw|groundDebug|groundAlpha|fromGroundPic|s_groundReplay|RdGroundReplayState|groundRenderedThisFrame|enhEnsureGroundDebugSet|enhEnsureGroundAlphaPipeline`:
-  - Only matches remaining are the intentionally kept `FEAT-GROUNDPIC2` lines in `PS2Recomp\ps2xRuntime\src\lib\render\rd_grass.cpp` (lines 80, 86, 95, 102, 172, 176-180, 182, 250, 260, 482, 844).
-  - Zero remaining references in any other file.
+- Code review only (no build or game run per task instructions). Checked all types, struct layouts (`static_assert`), descriptor bindings, and signatures across the modified headers, C++ sources, and `grass.vert`.
 
 STATUS: DONE
