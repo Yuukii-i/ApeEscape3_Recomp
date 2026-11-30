@@ -402,3 +402,5 @@ wide soft rays between buildings, very smooth with no blobs.
 - Chosen over screen-space bounce (pops and shimmers) and live sun-view bounce (cost, leaks through walls).
 - Sun angle stays the game's own (user).
 - Step 1 confirmed 2026-11-30: debug view shows warm bounce on walls beside sunlit floor; bake 5.2 s, 29680 probes. Noise grain from the reconstructed normals to be fixed in step 2. One run stuttered badly right after a build; the next ran at 60.
+- Step 2 confirmed 2026-11-30 (bounce blended into the picture, smooth normals). Beach look accepted with bounce strength 1.02, sat 1.1, sky 0.65, plus ao 0.6 / radius 7, sun shadows 0.33, form 0.3 smooth 1 (sky tint 0.93,0.98,1.1).
+- Beam work finished: user confirmed the smoother sun beam flare (2026-11-30).
