@@ -731,3 +731,4 @@ FX1+GR2 CONFIRMED (user play): brush stays under the mouse, preview matches, gra
 GR3 CONFIRMED (user play): stay level, trim, separate density sliders and hotkeys work.
 BR1 CONFIRMED (user play): fog outline, no stacking and highlight work. Painted fog look not as the user expected (parked). Some levels (woods_a) look empty under lighting.
 SUN1 CONFIRMED (user play): sun marker, aiming, below-horizon guard and visible sun work.
+SH1+SEL1 CONFIRMED (user play): shapes, rotation and area selector work. Area fill ignores Stay level and derives its height band from min..max of the points [CONFIRMED code]; selection is lost after Enter.

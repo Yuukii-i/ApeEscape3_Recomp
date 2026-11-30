@@ -282,3 +282,17 @@ so pointing our light at the game's sun would break the lighting there.
 - After the brush tools: copy level geometry and place copies (e.g. woods_a trees outside the map to fill
   empty areas that lighting and shadows now reveal). Needs investigation first: decoded scenery has shapes only,
   no textures or colours.
+
+Shapes and area selector, split: SH1 circle/square/rectangle with rotation (grass; fog painting stays round),
+then the point-by-point area selector for grass and fog.
+
+### Geometry copy: user's proposal (2026-11-30)
+
+Reuse the area selector: outline the object, set bottom/top to make a visible box, highlight what will be
+grabbed, then take everything inside, or only triangles connected to a clicked part; trim the selection.
+Place copies with rotate, scale and undo; copies should cast shadows. Open (not investigated): getting
+textures and colours (capture the game's draws). Copied game content stays local, never committed.
+
+Area selector follow-up (user, 2026-11-30): areas obey Stay level, so geometry clearly taller than the
+selected area gets nothing; the selection stays after filling (switch brush and refill); outline colour tells
+the use: grass green, fog cyan, geometry copy orange (later).
