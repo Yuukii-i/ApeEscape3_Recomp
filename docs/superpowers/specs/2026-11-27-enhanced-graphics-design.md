@@ -383,3 +383,4 @@ wide soft rays between buildings, very smooth with no blobs.
 - Limit: rays only appear where something blocks part of the sun.
 - Step 1 accepted by the user on the mountain level (2026-11-30): "pretty good" against the original. To improve later:
   the fog's resolution. Observed in the screenshot: haze covers the sky completely; add a control for that in step 2.
+- Step 2 (painted volumes in the fog grid, sky amount) confirmed by the user 2026-11-30.
