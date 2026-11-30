@@ -1,25 +1,28 @@
-Task GL12
+Task BM1
 
-## Changes (`// FEAT-GRASSPUSH`)
-1. **Pushers (`rd_scenery.h`, `rd_scenery.cpp`)**:
-   - Added `RdGrassPusher` (`x, y, z, radius, isPlayer`) and thread-safe `ps2xSceneryGrassPushers(RdGrassPusher *out, size_t max)` (up to 64).
-   - Populated in `ps2xSceneryTick` for actors whose record name at `rdram + a.record` starts with `"pl_"`, `"ape_"`, or `"zak_"` and whose translation `W[3]` is not `(0, 0, 0)`.
-   - Cleared alongside actor bubbles in `clearActorBubbles()`.
-2. **CPU Push Field Simulation (`rd_grass.h`, `rd_grass.cpp`)**:
-   - Added `RdGrassPushCell`, `kRdGrassPushGridSize = 128`, `kRdGrassPushCellSize = 3.0f`, and `ps2xGrassStepPushField(...)`.
-   - Centres a 128×128×3-unit grid on the `isPlayer` pusher nearest the camera (else the camera), snapped to whole cells, shifting contents on movement and resetting on jumps > 64 cells or when the grass field is empty.
-   - Runs fixed `1/60` s steps (max 4 per frame): pushers within `R = max(radius * reach, 6)` approach target `disp = unit(cell - pusher) * w * strength`, `flat = clamp(w * strength, 0, 1)` (`w = 1 - (d/R)^2`, factor `1 - exp(-20*dt)`), zeroing velocity and recording `y = p.y` while skipping active cells whose `y < p.y - 6`. Unpushed cells return via damped spring (`omega = 2*pi*speed`, `zeta = 1 - 0.8*wobble`).
-   - Logs `[grass] pushers=%zu` at most once per second when the count changes.
-3. **GPU Upload & Shader (`rd_enhance_vk.inc`, `shaders/grass.vert`)**:
-   - Added `pushGrid` (`originX, originZ, cellSize, enabled`) to `GrassUniforms` (updated `static_assert`) and `uGrass`.
-   - Added per-frame host storage buffer `GrassFrameBuf::pushBuf` (`VK_BUFFER_USAGE_STORAGE_BUFFER_BIT`), destroyed in `enhDestroyGrass`, and bound at `set = 0, binding = 1` (`VK_SHADER_STAGE_VERTEX_BIT`) in `s_grass.descSetLayout` / `s_grass.descPool` (shared by both colour and mask passes and their MSAA variants).
-   - In `shaders/grass.vert`: added `samplePushField` (bilinear sample at root with `(cell.y - root.y)` in `[-10, 6]` and 8-cell edge fade), applied `lat += vec3(disp.x, 0, disp.y) * h * t * t` and `vert *= 1 - 0.6 * flat` in `bladeCenter`, and scaled `windVec` and `flutterVec` by `1 - 0.7 * flat`.
-4. **Settings & UI (`rd_enhance.h`, `rd_enhance_profile.cpp`, `ps2_debug_panel.cpp`)**:
-   - Added `pushStrength = 1.0f`, `pushReach = 1.3f`, `pushSpeed = 2.0f`, `pushWobble = 0.8f` to `RdEnhanceSettings::Grass`.
-   - Added `SETTING_FIELD` entries `grass.pushstrength`, `grass.pushreach`, `grass.pushspeed`, `grass.pushwobble`.
-   - Added `"Character push"` tree node with sliders (`0..2`, `0.5..3`, `0.5..5`, `0..1`) and unique ImGui IDs in the F1 Grass section.
+## Changes (`// FEAT-BEAMDRAFT`)
+1. **Draft State & API (`src/lib/render/rd_lamps.h`, `src/lib/render/rd_lamps.cpp`)**:
+   - Added `RdBeamDraft`, `rdBeamFromDraft()`, and `RdLampSnapshot::beamDraft` (no `rd_enhance.h` edit needed).
+   - Added `ps2xBeamDraftActive`, `ps2xBeamDraftStartFromCamera`, `ps2xBeamDraftStartEdit`, `ps2xBeamDraftSet`, `ps2xBeamDraftAdjustHeight`, `ps2xBeamDraftAdjustWidth`, `ps2xBeamDraftAdjustSpread`, `ps2xBeamDraftConfirm`, and `ps2xBeamDraftCancel`.
+   - Starting a draft switches mist brush, grass brush, and area mode off; confirming adds or replaces the beam as a single undo step; cancelling or reloading stage clears it.
+2. **Input & Camera Controls (`src/lib/platform/ps2_sdl_platform.cpp`)**:
+   - `B` in free camera starts a draft from camera position/forward.
+   - `Enter` confirms and `Escape` cancels an active draft; toggling free camera off (`F2`) cancels it.
+   - `Alt+wheel` (height Y), `Ctrl+wheel` (width), and `Shift+wheel` (spread) adjust the active draft and are consumed without affecting camera speed or brushes.
+3. **Raycast, Handle Dragging & Real Beam Preview (`src/lib/render/rd_enhance_vk.inc`)**:
+   - Extracted `raycastScenery` helper; resolves `pendingInitHit` for both `B` (surface hit along forward or 600 ahead) and `"Edit in world"` (cuts `Target` at first surface hit).
+   - Cancels draft if free camera is off.
+   - In pointer handling: ignores brushes while draft is active; left-clicking within 16 px of `Source` or `Target` selects and drags it over level surfaces (with `ps2xLampsGetPlaceHeight()`), and clicking elsewhere on the level moves the selected handle there.
+   - Emits the draft as a real beam in `u.beamPosLen`/`beamDirWidth`/`beamColor`/`beamExtra` (skipping `editIndex`, respecting `kRdMaxBeams`, and showing even when `showBeams` is off or it is the only beam).
+   - Added `beamDraftSrc`, `beamDraftDst`, `beamDraftParam` at the end of `EnhFxUniforms` and updated `static_assert` to `(6 * 16 + 527 * 4) * sizeof(float)`.
+4. **Shader Overlay (`shaders/fx_effects.frag`)**:
+   - Added matching `uBeamDraftSrc`, `uBeamDraftDst`, `uBeamDraftParam` uniforms.
+   - Skips the generic saved-beam marker for the draft slot and draws the draft overlay: Source-to-Target centre line, 4 edge lines, start/middle/end rings using `bWidth * (1 + bSpread * sNorm)` (fainter when behind scenery, not hidden), bright ring at Target, and Source/Target handles with the selected handle highlighted.
+5. **F1 Panel (`src/lib/ps2_debug_panel.cpp`)**:
+   - Added `"Edit in world##beam"` button for a selected saved beam.
+   - While a draft is active, shows sliders for colour, intensity, width, spread, `"Stop at target"`, and length, plus `Confirm`/`Cancel` buttons and a single-line control summary.
 
 ## Verification
-- Code review only (no build or game run per task instructions). Checked all types, struct layouts (`static_assert`), descriptor bindings, and signatures across the modified headers, C++ sources, and `grass.vert`.
+- Code review only (no build or game run per task instructions). Checked all types, uniform block layout (`static_assert`), and function signatures across all modified files.
 
 STATUS: DONE

@@ -349,3 +349,22 @@ same replay of game draws is the groundwork for copying objects.
 - Characters well above or below the grass (jumping, other floors) do not flatten it.
 - Per level/zone controls: push strength, reach, spring speed, wobble. Only grass within about 200 units reacts.
 - Chosen over direct per-blade pushing, which cannot wobble or leave a trail.
+
+## Planned visual work (user list, 2026-11-30; each item gets its own design before building)
+- Light beam placement preview (today the result has to be guessed). The preview moves on its own, not with the camera,
+  so one can fly away and check where it goes before confirming.
+- Volumetric fog that looks soft and natural, with light rays piercing it (current fog reads as a flat layer).
+- Geometry copy (area selector + box, stamp copies; see the proposal above). After the fog.
+- Visible stylised wind streaks, cartoon style.
+- Fluffy snow that characters push, leaving trails.
+- Something for sand: a layer on top that is not flat and reacts (look not decided yet).
+- Shiny, somewhat reflective water.
+- Reflective ground with strong control (dry sand barely shines, wet stone clearly does).
+- Glow/bloom on specific things: buttons, gadgets, enemies, lasers, shockwaves.
+
+### Beam preview (agreed 2026-11-30)
+- B starts a draft pinned in the world with Source and Target handles; the camera stays free.
+- Click or drag handles on surfaces, Alt+wheel for height, Ctrl+wheel width, Shift+wheel spread; Enter confirms, Escape cancels.
+- The draft shows the real light plus an outline and the landing ring. Saved beams can be re-edited the same way.
+- Preview and handles confirmed good by the user (2026-11-30). The look of the light beams themselves is a problem and is
+  parked (what is wrong is still to be described); revisit alongside volumetric fog.
