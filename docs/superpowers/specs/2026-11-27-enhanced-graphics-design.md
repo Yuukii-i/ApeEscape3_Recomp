@@ -321,3 +321,31 @@ effects blend their normal toward it and fade out ambient occlusion there. Pixel
 
 GL4 approved (user, 2026-11-30): the ground should look soft. Blades take the colour of the ground under them
 at draw time, no darkening on Meadow, wider and many more blades with soft tips, thinning with distance.
+
+### Wind rework (user, 2026-11-30), before characters push the grass
+
+Current wind looks robotic: all grass gets the same wind and gusts look like an animation restarting abruptly.
+Wanted: uneven, soft wind, with control from very calm to aggressive. Design: several layers (slow broad
+gusts, ripples, flutter) with warped irregular fronts and lulls, per-blade stiffness and lag, never-jumping
+noise; controls for strength, softness, gust size, speed, and Calm / Breeze / Windy / Storm presets.
+
+Ground colour from a hidden picture (agreed 2026-11-30, replaces screen sampling): each frame the level's
+solid static geometry alone is drawn into its own colour and depth images; grass takes its colour there.
+Characters, enemies, particles and blended effects are left out. A debug view shows the picture. Later the
+same replay of game draws is the groundwork for copying objects.
+
+## Grass colour from level textures (agreed with user)
+- Screen-based colour (screen grab, hidden ground-only picture) always catches props and enemies; dropped for grass colour.
+- Each blade takes its ground colour from the texture of the triangle it grows on (texture coordinates from the model data,
+  material index per batch, named textures from the level's TIM2 table). Computed once at scatter time, no per-frame cost.
+- Level lighting is recovered as the median ratio between the paint-time screen samples and the texture colour per stroke.
+- Verified offline on a beach snapshot: 293/293 level batches matched texture by name and id. Same data will serve the
+  geometry copy tool.
+
+### Grass reacting to characters (approved 2026-11-30: push field)
+- A small top-down field around the player records how grass is pushed; every cell is a damped spring.
+- Pushers: the player, monkeys and enemy robots (their feet position and size). Gadgets and parked models do not push.
+- Blades part away and flatten a little underfoot, spring back with one or two soft wobbles in about a second.
+- Characters well above or below the grass (jumping, other floors) do not flatten it.
+- Per level/zone controls: push strength, reach, spring speed, wobble. Only grass within about 200 units reacts.
+- Chosen over direct per-blade pushing, which cannot wobble or leave a trail.
