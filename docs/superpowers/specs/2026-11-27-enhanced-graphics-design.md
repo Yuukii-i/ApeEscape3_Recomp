@@ -387,3 +387,4 @@ wide soft rays between buildings, very smooth with no blobs.
 - Step 3: lamps light all fog; placed beams drawn as separate soft rays (user: good, 2026-11-30).
 - Follow-up (user): option to make a beam come from the sun, so its start is never visible: one picks only where it lands,
   the direction follows our sun, and the sun itself covers the origin.
+- Beams from the sun (origin hidden by the sun): user confirmed 2026-11-30 (VF5).
