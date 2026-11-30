@@ -300,3 +300,18 @@ the use: grass green, fog cyan, geometry copy orange (later).
 Colour tools design (COL1): sample the painted colour from the effects colour copy with grass hidden for that
 frame; read back only the needed pixels, a frame later, never waiting. Ground colour is sampled on an 8x8 grid
 per patch or area and stored with it.
+
+### Finishing the grass (user, 2026-11-30)
+
+Grass looks flat and out of place and is stiff. GL1: shine on the blades, light through them when backlit,
+rounded blade lighting, roots blending into the ground colour, and travelling wind gusts. GL2: characters push
+blades aside and they spring back (was step G3). All strengths adjustable per level and zone.
+
+### Grass references (user, 2026-11-30)
+
+Current grass suits grass that should stand out, not grass as an extension of the ground. The user loves
+Breath of the Wild's grass and suggests presets. One reference shows grass lit with the terrain's normal
+(uniform shading that merges with the ground) next to per-blade normals.
+
+Grass presets approved (user, 2026-11-30): Meadow, Tall field, Tuft, chosen per patch and mixable. Flowers later.
+Order: GL2 presets; GL3 screen effects treat grass pixels as ground (grass mask); GL4 characters push grass.

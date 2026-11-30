@@ -733,3 +733,5 @@ BR1 CONFIRMED (user play): fog outline, no stacking and highlight work. Painted 
 SUN1 CONFIRMED (user play): sun marker, aiming, below-horizon guard and visible sun work.
 SH1+SEL1 CONFIRMED (user play): shapes, rotation and area selector work. Area fill ignores Stay level and derives its height band from min..max of the points [CONFIRMED code]; selection is lost after Enter.
 SEL2 CONFIRMED (user play): areas obey Stay level, selection persists, colour coded. COL1 accepted by user as good enough. Minor [INFERRED]: if the effects stage returns early, a colour sample can be collected a frame early.
+GL1 (user play): look fine, frame rate holds, wind speed slider behaves badly. [INFERRED code] wind and fog drift use speed*total time, so changing speed or angle jumps the pattern. Fix = GL2b.
+GL2 (user play): presets work but Meadow still looks a bit weird. [INFERRED] screen effects derive normals from depth on thin blades. Next = GL3 grass mask.
