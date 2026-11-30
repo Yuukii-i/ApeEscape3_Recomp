@@ -388,3 +388,17 @@ wide soft rays between buildings, very smooth with no blobs.
 - Follow-up (user): option to make a beam come from the sun, so its start is never visible: one picks only where it lands,
   the direction follows our sun, and the sun itself covers the origin.
 - Beams from the sun (origin hidden by the sun): user confirmed 2026-11-30 (VF5).
+- Live tuning together on seaside_a (2026-11-30): accepted look = exposure 0.92, contrast 1.12, saturation 1.2, light split 0.45,
+  AO 0.44, shadows 0.25, bloom 0.022 over 0.85, screen rays 0.12, haze 0.00009 from 600, haze on sky 0.5, warm faint sun beams
+  (0.05-0.08). Lesson: the eye strain came from clipped highlights and dark shade side by side, not mainly from bloom.
+
+## Bounced light (approved 2026-11-30: baked bounce)
+- When a level loads, sunlight reflecting off the static level surfaces (with their texture colours) is calculated in the
+  background and stored at points spread through the level; redone if our sun moves or the level geometry changes.
+- Every pixel, characters included, receives it: warm light from sunlit floors, colour picked up from nearby surfaces,
+  soft sky light in the open and darker tight corners. Only static level geometry throws light.
+- Per level controls: strength, colourfulness, sky fill, and a view showing only the bounced light.
+- Steps: (1) calculation + view, check light lands correctly; (2) blend into the picture and tune together.
+- Chosen over screen-space bounce (pops and shimmers) and live sun-view bounce (cost, leaks through walls).
+- Sun angle stays the game's own (user).
+- Step 1 confirmed 2026-11-30: debug view shows warm bounce on walls beside sunlit floor; bake 5.2 s, 29680 probes. Noise grain from the reconstructed normals to be fixed in step 2. One run stuttered badly right after a build; the next ran at 60.
