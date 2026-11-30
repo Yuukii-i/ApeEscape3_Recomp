@@ -368,3 +368,18 @@ same replay of game draws is the groundwork for copying objects.
 - The draft shows the real light plus an outline and the landing ring. Saved beams can be re-edited the same way.
 - Preview and handles confirmed good by the user (2026-11-30). The look of the light beams themselves is a problem and is
   parked (what is wrong is still to be described); revisit alongside volumetric fog.
+
+## Volumetric fog (approved 2026-11-30: one 3D fog system)
+Reference (user's beach picture): crisp nearby, pale bright haze far away, warm toward the sun and cooler in shade,
+wide soft rays between buildings, very smooth with no blobs.
+- Camera-aligned 3D grid; each cell gets fog density and the light reaching it (sun through the shadow maps, sky tint,
+  later lamps and beams), blended over frames, accumulated front to back and applied by scene depth.
+- Density range from faint haze to completely opaque. Required cases: bay mist; thick low fog for the Halloween level;
+  a sea of cloud filling the void in the mountain level so one cannot see past the fall (covers pixels with no geometry
+  too, soft billowing top, brighter on top than deep inside).
+- Per level/zone; old fog stays selectable until the new one is preferred.
+- Steps: (1) level haze + height layers with sun and shadows; (2) painted volumes feed the same grid, drifting;
+  (3) lamps and beams light it, revisit beam look; (4) presets (reference beach, bay, Halloween, mountain cloud sea).
+- Limit: rays only appear where something blocks part of the sun.
+- Step 1 accepted by the user on the mountain level (2026-11-30): "pretty good" against the original. To improve later:
+  the fog's resolution. Observed in the screenshot: haze covers the sky completely; add a control for that in step 2.
