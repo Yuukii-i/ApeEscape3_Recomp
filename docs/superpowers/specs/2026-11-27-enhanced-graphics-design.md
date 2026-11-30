@@ -260,3 +260,25 @@ Colour tools, agreed (user, 2026-11-29): sample from what the camera sees (grass
 frame), at the time of painting; store the sampled colours with the patch so they stay from any angle.
 Alt+click picks a colour; "match ground" tints blades from the ground under them; blades on ground too
 different from a reference colour can be removed, with a tolerance. Ground hidden from view is not sampled.
+
+### Brush aids (user, 2026-11-29)
+
+Fog brush preview shows the volume's height; a "no stacking" option for fog and grass brushes; a view-only
+switch that draws fog in a glaring colour to see where it is. Then shapes and area selector, then colour tools.
+
+### Our sun: see it, aim it, show it (user, 2026-11-29/30)
+
+Next task after BR1, before shapes and area selector. User found a level whose drawn sun sits under the map,
+so pointing our light at the game's sun would break the lighting there.
+- Editor marker showing where our sun is, with an arrow when it is off screen, and its height and compass angle.
+- Aim it: from the camera view, and with height and compass sliders.
+- "Point at the game's sun" refuses a sun below the horizon and says so.
+- Per level/zone: a visible sun (or moon) drawn in the sky at our direction, hidden behind scenery, with size,
+  colour and glow, for levels that have none.
+
+### Parked and later (user, 2026-11-30)
+
+- Painted fog does not feel as expected; revisit later (what exactly was expected is still to be asked).
+- After the brush tools: copy level geometry and place copies (e.g. woods_a trees outside the map to fill
+  empty areas that lighting and shadows now reveal). Needs investigation first: decoded scenery has shapes only,
+  no textures or colours.
