@@ -206,3 +206,36 @@ Hook: the camera view-matrix builder (0x406558, called from 0x359EF8; golden_pcs
   No shadows from lamps yet. Up to 32 per zone. Enhanced only.
 - Markers show where lamps are while the free camera is on.
 - Later: beams (position, direction, width, length, strength); a key that brings the character to the camera.
+
+## Night levels and mouse placement (agreed 2026-11-29)
+
+- World brightness, world tint and sky brightness per level/zone: they dim and tint the painted-in lighting
+  before lamps are added, so lamps keep full strength. Halloween gets a bundled night starting point.
+- In the free camera the mouse places lamps on level surfaces: preview dot, left-click to place or select, drag
+  to move. Picking uses the level's fixed scenery, so it does not land on characters or moving objects.
+- Open: some lamps look noisy; cause not yet known.
+
+## Queue built without play testing (agreed 2026-11-29), each with its own on/off
+
+1. Hand-placed light beams. 2. Painted fog volumes (user request: a brush to paint fog; current distance fog is
+not convincing). 3. Lamp glow and flicker. 4. Surface-direction shading (step B), off by default. 5. Undo.
+
+### Painted fog: look (user, 2026-11-29)
+
+Should look natural: uneven and wispy (noise), always slowly moving, and varying from very soft to dense.
+So each painted patch has its own density (soft to thick), and settings give wispiness, drift speed and
+direction, and slow thickening and thinning over time. This means stepping through the fog with a moving
+3D noise, not a flat tint.
+
+## Grass (agreed 2026-11-29)
+
+- Placed with the brush only, never from texture matching, so it can go on any surface (mossy stone too).
+  Each stroke has blade height, density and colour; there is an eraser.
+- Real 3D curved blades fixed in the world (no camera-facing cards), instanced on the GPU, clumped, thinned
+  with distance, drawn before the screen effects so shadows, lamps, fog and night apply.
+- Built in three steps: G1 blades and brush; G2 travelling wind gusts with strength and direction;
+  G3 characters push blades aside and they spring back. Grass casts no shadows at first.
+
+## Performance readout (before grass)
+
+On-screen frame rate and frame times, with graphics-card time split by part.
