@@ -1,27 +1,22 @@
-Task GL2b
+Task GL4b
 
-## Summary
-Replaced `speed * time` drift in grass wind and fog drift with CPU-accumulated drift offsets (`offset += dir * speed * dt`, `dt` capped at `0.1` s) so changing wind/fog speed or angle smoothly changes motion without jumping the noise pattern (`// FIX-WINDPHASE`).
+## Fix
+- `PS2Recomp/ps2xRuntime/shaders/grass.vert`: Used `textureSize(uGrassDepth)` (no `lod` argument) under `#ifdef ENH_MSAA` (`sampler2DMS`) and `textureSize(uGrassDepth, 0)` otherwise (`// FEAT-GRASSSOFT`).
 
-## Where Offsets Are Integrated & Wrap Period
-- **Grass wind** (`PS2Recomp/ps2xRuntime/src/lib/render/rd_enhance_vk.inc` inside `enhDrawGrass`):
-  - `s_windOffX`, `s_windOffZ` integrate `cos(wAng) * settings.wind.speed * grassDt` and `sin(wAng) * settings.wind.speed * grassDt` (`grassDt` clamped to `[0.0, 0.1]` s).
-  - Wrapped modulo `kGrassWrap = 614400.0` (`1024 * 600.0` world units, a large multiple of the 600-unit noise scale).
-  - Passed in `GrassUniforms::extra[1..2]` (`uGrass.extra.yz`); `shaders/grass.vert` samples `wSample = (inPosH.xz - uGrass.extra.yz) / 600.0;` (which drives both wind bend and `outGust` shine bands in `shaders/grass.frag`). Flutter still uses `uGrass.camPos.w` (`time`).
-- **Fog drift** (`PS2Recomp/ps2xRuntime/src/lib/render/rd_enhance_vk.inc` inside `enhApplyEffects`):
-  - `s_mistOffX`, `s_mistOffZ` integrate `cos(ang) * settings.mist.speed * mistDt` and `sin(ang) * settings.mist.speed * mistDt` (`mistDt` clamped to `[0.0, 0.1]` s).
-  - Wrapped modulo `kMistWrap = 614400.0`.
-  - Passed directly in `u.mistDrift[0]` and `u.mistDrift[2]`; `shaders/fx_effects.frag` uses `vec3 driftOff = uMistDrift.xyz;` without multiplying by `uMistInfo.y` (`time`). Churn (`slowOff`) and `breath` keep using `uMistInfo.y`.
+## MSAA Path Verification (`PS2Recomp/ps2xRuntime/src/lib/render/rd_enhance_vk.inc`)
+- **`grassDepthImage` sample count**: `enhCreateResources()` creates `s_enh.grassDepthImage` with `s_vk.msaaSamples` (`createImageAndView(s_vk.targetW, s_vk.targetH, VK_FORMAT_D32_SFLOAT, s_vk.msaaSamples, ...)`), matching `s_vk.depthImage` for both `VK_SAMPLE_COUNT_1_BIT` and MSAA (`> VK_SAMPLE_COUNT_1_BIT`). Therefore `vkCmdCopyImage(s_vk.cmd, s_vk.depthImage, ..., s_enh.grassDepthImage, ...)` always copies between equal sample counts, and `s_enh.grassDepthImage` is destroyed/recreated in `enhDestroyPostTargets()`/`enhCreateResources()`.
+- **Shader variant selection**:
+  - `enhEnsureGrassPipeline()`: `useMsaa = (s_vk.msaaSamples > VK_SAMPLE_COUNT_1_BIT)` loads `grass_ms.vert.spv` when `useMsaa` is true (`> 1` sample, `sampler2DMS`) and `grass.vert.spv` when `useMsaa` is false (`1` sample, `sampler2D`).
+  - `enhEnsureGrassMaskPipeline()`: `useMsaa = (s_vk.msaaSamples > VK_SAMPLE_COUNT_1_BIT)` loads `grass_ms.vert.spv` + `grass_mask_ms.frag.spv` when `useMsaa` is true and `grass.vert.spv` + `grass_mask.frag.spv` when `useMsaa` is false.
+- **Mask pipeline linking & bindings**:
+  - `s_grass.maskPipeLayout` uses `{s_grass.descSetLayout, s_grass.maskDescSetLayout}`. `s_grass.descSetLayout` (`set 0`) declares bindings `0` (`GrassUniforms`), `1` (`uGrassGround`), and `2` (`uGrassDepth`), matching `grass.vert` / `grass_ms.vert`.
+  - During `enhDrawGrassMask`, `fb.descSet` is bound at `set 0`; it was just updated in `enhDrawGrass` with `fb.ubo`, `s_enh.grassGroundView`, and `s_enh.grassDepthView`, both of which were transitioned to `VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL` in `enhDrawGrass` right before `enhDrawGrassMask` runs (and `enhDrawGrassMask` only runs when `s_grass.lastDrewGrass` is true, meaning `enhDrawGrass` ran and prepared those images).
 
 ## Files Touched
-- `PS2Recomp/ps2xRuntime/src/lib/render/rd_enhance_vk.inc`: Accumulated and wrapped `s_windOffX/Z` in `enhDrawGrass` (passed via `gu.extra[1..2]`) and `s_mistOffX/Z` in `enhApplyEffects` (passed via `u.mistDrift[0..2]`).
-- `PS2Recomp/ps2xRuntime/shaders/grass.vert`: Documented `uGrass.extra.yz` and sampled `(inPosH.xz - uGrass.extra.yz) / 600.0`.
-- `PS2Recomp/ps2xRuntime/shaders/grass.frag`: Updated `uGrass.extra` uniform block comment to match `grass.vert`.
-- `PS2Recomp/ps2xRuntime/shaders/fx_effects.frag`: Changed `driftOff` to `uMistDrift.xyz` directly.
-- `PS2Recomp/ps2xRuntime/src/lib/ps2_debug_panel.cpp`: Changed `Wind` -> `Speed` slider to `0..800` with `ImGuiSliderFlags_Logarithmic`.
+- `PS2Recomp/ps2xRuntime/shaders/grass.vert`: Fixed `textureSize(uGrassDepth)` under `#ifdef ENH_MSAA`.
 - `docs/REPORT.md`: This report.
 
 ## Verification
-Static inspection of `std140` layouts (`GrassUniforms` and `EnhFxUniforms`), `dt` clamping (`0.1` s), wrap modulo arithmetic, and shader uniform matching completed. Build and runtime were not executed per task instructions.
+Static inspection of `shaders/grass.vert` and the MSAA/non-MSAA paths in `rd_enhance_vk.inc` completed. No headers were edited. Build and runtime were not executed per task instructions.
 
 STATUS: DONE

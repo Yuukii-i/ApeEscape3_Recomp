@@ -315,3 +315,9 @@ Breath of the Wild's grass and suggests presets. One reference shows grass lit w
 
 Grass presets approved (user, 2026-11-30): Meadow, Tall field, Tuft, chosen per patch and mixable. Flowers later.
 Order: GL2 presets; GL3 screen effects treat grass pixels as ground (grass mask); GL4 characters push grass.
+
+GL3 design: grass is drawn a second time into a small mask (surface normal and ground weight); the screen
+effects blend their normal toward it and fade out ambient occlusion there. Pixels without grass are unchanged.
+
+GL4 approved (user, 2026-11-30): the ground should look soft. Blades take the colour of the ground under them
+at draw time, no darkening on Meadow, wider and many more blades with soft tips, thinning with distance.
