@@ -384,3 +384,6 @@ wide soft rays between buildings, very smooth with no blobs.
 - Step 1 accepted by the user on the mountain level (2026-11-30): "pretty good" against the original. To improve later:
   the fog's resolution. Observed in the screenshot: haze covers the sky completely; add a control for that in step 2.
 - Step 2 (painted volumes in the fog grid, sky amount) confirmed by the user 2026-11-30.
+- Step 3: lamps light all fog; placed beams drawn as separate soft rays (user: good, 2026-11-30).
+- Follow-up (user): option to make a beam come from the sun, so its start is never visible: one picks only where it lands,
+  the direction follows our sun, and the sun itself covers the origin.
