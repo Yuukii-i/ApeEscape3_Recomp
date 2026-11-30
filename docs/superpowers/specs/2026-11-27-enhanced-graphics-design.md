@@ -296,3 +296,7 @@ textures and colours (capture the game's draws). Copied game content stays local
 Area selector follow-up (user, 2026-11-30): areas obey Stay level, so geometry clearly taller than the
 selected area gets nothing; the selection stays after filling (switch brush and refill); outline colour tells
 the use: grass green, fog cyan, geometry copy orange (later).
+
+Colour tools design (COL1): sample the painted colour from the effects colour copy with grass hidden for that
+frame; read back only the needed pixels, a frame later, never waiting. Ground colour is sampled on an 8x8 grid
+per patch or area and stored with it.
