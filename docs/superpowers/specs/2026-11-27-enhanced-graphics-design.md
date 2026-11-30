@@ -239,3 +239,10 @@ direction, and slow thickening and thinning over time. This means stepping throu
 ## Performance readout (before grass)
 
 On-screen frame rate and frame times, with graphics-card time split by part.
+
+### Grass control (agreed 2026-11-29)
+
+- Per patch: centre height and edge height (hill, lawn, bowl), soft edge that thins blades toward the rim.
+- "Place once": a click stamps one patch exactly as previewed; dragging still paints.
+- Sculpt tools on existing grass: taller/shorter, thicker/thinner, recolour.
+- The brush preview shows the true size and the height shape. Much denser by default, higher maximum.
