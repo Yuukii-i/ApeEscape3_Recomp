@@ -246,3 +246,17 @@ On-screen frame rate and frame times, with graphics-card time split by part.
 - "Place once": a click stamps one patch exactly as previewed; dragging still paints.
 - Sculpt tools on existing grass: taller/shorter, thicker/thinner, recolour.
 - The brush preview shows the true size and the height shape. Much denser by default, higher maximum.
+
+### Grass tools, second round (user, 2026-11-29)
+
+Wanted: ignore geometry that goes up (fences, poles, pipes); more brush shapes and a point-by-point area
+selector; hotkeys borrowed from other editors; pick a colour from the world and match ground colour,
+optionally removing blades on ground of a very different colour; an eraser for single blades; fix the two
+"Density" sliders changing each other.
+Order: (1) fixes, stay-level, trim eraser, hotkeys; (2) shapes and area selector; (3) colour tools.
+Note: decoded scenery has no textures, so colour tools need another source (to be agreed).
+
+Colour tools, agreed (user, 2026-11-29): sample from what the camera sees (grass and effects hidden for that
+frame), at the time of painting; store the sampled colours with the patch so they stay from any angle.
+Alt+click picks a colour; "match ground" tints blades from the ground under them; blades on ground too
+different from a reference colour can be removed, with a tolerance. Ground hidden from view is not sampled.
