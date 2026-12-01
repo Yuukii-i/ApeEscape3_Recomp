@@ -1,18 +1,21 @@
-Task RL2d
+Task DOF1b
 
 ## Summary of Changes
 
-1. **Thin-Gap Height Map (`PS2Recomp/ps2xRuntime/src/lib/render/rd_scenery_decode.h`, `PS2Recomp/ps2xRuntime/src/lib/render/rd_scenery_decode.cpp`, marked `// FEAT-RELIEF2d`)**
-   - Added `std::vector<uint8_t> gapMap;` to `RdSceneryTexture`.
-   - After computing the smoothed high-pass field `hp`, evaluated wrapping Hessian ridge responses for both polarities (`+hp` dark gaps, `-hp` light mortar) across `sigma = 1.8` and `2.8` (`xx`, `yy`, `xy / 4`, eigenvalues `l1 >= l2`, `resp = max(l1, 0) * (1 - clamp(max(l2, 0) / max(l1, 1e-9), 0, 1)) * sigma^2`), taking per-texel max over the two sigmas.
-   - Selected light polarity when `percentile93(R_light) > 1.4 * percentile93(R_dark)`, otherwise dark; normalized between `a = percentile60(R)` and `b = percentile95(R)`, blurred with wrapping Gaussian `sigma = 1.5`, inverted `z = 1 - line`, and encoded as `clamp(128 + 115 * amp * (z - 0.8), 0, 255)` into `gapMap` (keeping flat `128` for zero-variation textures).
+1. **Fixed DOF Shader Uniform Blocks (`PS2Recomp/ps2xRuntime/shaders/dof_focus.frag`, `dof_coc.frag`, `dof_gather.frag`, `dof_smooth.frag`, `dof_comp.frag`, marked `// FEAT-DOF1`)**
+   - Removed the `uDof` instance name from `uniform DofUniforms { ... };` in all 5 DOF fragment shaders (covering both plain and `ENH_MSAA` variants) and replaced all `uDof.*` references with the direct std140 member names (`uWorldFromNdc`, `uCamRowW`, `uViewport`, `uTarget`, `uHalfTarget`, `uParams`, `uFocusParam`, `uExtra`).
+   - Verified GLSL types, swizzles, and std140 layout match C++ `DofUniforms`.
 
-2. **R8G8 Height Array & Dual-Height Blending (`PS2Recomp/ps2xRuntime/src/lib/render/rd_relief_vk.inc`, `PS2Recomp/ps2xRuntime/shaders/relief.frag`, `PS2Recomp/ps2xRuntime/shaders/relief.vert`, `PS2Recomp/ps2xRuntime/src/lib/render/rd_gfx_vk.cpp`, `PS2Recomp/ps2xRuntime/src/lib/render/rd_enhance_vk.inc`, `PS2Recomp/ps2xRuntime/src/lib/render/rd_enhance.h`, `PS2Recomp/ps2xRuntime/src/lib/render/rd_enhance_profile.cpp`, `PS2Recomp/ps2xRuntime/src/lib/ps2_debug_panel.cpp`, marked `// FEAT-RELIEF2d`)**
-   - Switched `reliefCreateHeightArray`, dummy height array, staging buffer, 9-level CPU mip generator, and `vkCmdCopyBufferToImage` offsets to `VK_FORMAT_R8G8_UNORM` (`r = heightMap`, `g = gapMap`).
-   - Added `relief.flat` (`0..1`, default `1.0f`) to `RdEnhanceSettings::Relief`, `SETTING_FIELD`, `ReliefUniforms::reliefParam[3]` (`w = flat`), and `"Only gaps (no dents)##reliefFlat"` slider in `"Surface relief"` above `if (changed)` (live-updated).
-   - Updated `sampleHeightBSplineLod` and `sampleHeightBSpline` in `relief.frag` to return `vec2` (`.rg`) and used `mix(r, g, flat)` for both the slope samples and the groove height output.
+2. **Fixed Anonymous Namespace Nesting (`PS2Recomp/ps2xRuntime/src/lib/render/rd_dof_vk.inc`, marked `// FEAT-DOF1`)**
+   - Removed the extra `} // namespace` before `dofDestroy()` while keeping the closing `} // namespace // FEAT-DOF1` at the end of `rd_dof_vk.inc`, so `dofDestroy()` and `dofDraw()` are defined inside `rdgfx_vk::(anonymous namespace)` matching their forward declarations in `rd_gfx_vk.cpp`.
+
+3. **Added `ValueType::Int` Support (`PS2Recomp/ps2xRuntime/src/lib/render/rd_enhance_profile.cpp`, marked `// FEAT-DOF1`)**
+   - Added `Int` to `enum class ValueType` and handled `ValueType::Int` in profile parsing (`std::strtol`), `applyField` (`std::lround`), and profile saving (`out << *reinterpret_cast<const int *>(base)`), so `dof.mode` loads and saves cleanly.
+
+4. **Audit of DOF1 Edits**
+   - Verified `<cmath>` and `<cstdlib>` includes in `rd_enhance_profile.cpp`, `dofDestroy`/`dofDraw` forward declarations and definitions in `rd_gfx_vk.cpp`/`rd_dof_vk.inc`, `DofUniforms` std140 alignment, and `ps2_debug_panel.cpp` control types.
 
 ## Verification
-- Verified `ReliefUniforms` C++/GLSL std140 layout, `R8G8_UNORM` staging/upload byte sizes across all 9 mip levels, and `reliefDraw` declaration/definition/call-site signatures. Build and game execution were not run per task constraints.
+- Verified all shader uniform names, namespace braces, `ValueType::Int` branches, and C++/GLSL signatures. Build and game execution were not run per task constraints.
 
 STATUS: DONE

@@ -419,3 +419,10 @@ Status 2026-11-30: PARKED after step 2 by user choice. Heights (with a thin-gap 
 The main limit is the very low resolution of the level textures. Parallax and the per-surface tool are deferred.
 Possible later feature: sharper textures (upscale or replacement), which would help the floor more than further bump tuning.
 Next: depth of field.
+
+## Depth of field (approved 2026-11-30: proper lens blur)
+Goal: sharp character and play area with a soft distance, and a strong cinematic look on demand (focus on a pole, world blurs).
+Approaches: (A) tune the existing mip-chain blur: cheap but smeary. (B) new circle-of-confusion gather blur: chosen.
+(C) B plus a foreground blur that spreads over sharp things: possible later, B must not block it.
+Focus choices: character (default), where you look (screen centre), fixed distance. Focus glides, never snaps.
+Fog, beams and grading blur with the scene; HUD stays sharp. Wide blur range; bright spots can form soft discs.
