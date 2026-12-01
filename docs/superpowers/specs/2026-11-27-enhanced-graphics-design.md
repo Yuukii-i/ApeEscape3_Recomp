@@ -426,3 +426,17 @@ Approaches: (A) tune the existing mip-chain blur: cheap but smeary. (B) new circ
 (C) B plus a foreground blur that spreads over sharp things: possible later, B must not block it.
 Focus choices: character (default), where you look (screen centre), fixed distance. Focus glides, never snaps.
 Fog, beams and grading blur with the scene; HUD stays sharp. Wide blur range; bright spots can form soft discs.
+
+## Water (approved 2026-12-01: replace the game's water with our own)
+Chosen over (A) shining only the game's water pieces and (B) an effect layer over the game's water.
+Style: Mario Sunshine rather than Wind Waker (the game is anime-like): clear turquoise shallows to deep blue far away,
+visible bottom, lacy white sparkle pattern, wavering reflections, bright splashes.
+Waves: wilder far away; tame where playable, never through characters (at most ankle height). Visual only.
+Placement: the level's own sea model where it exists (beach: sea_a_sea01, y about -166; sky: sea_a_bg01/bg02);
+brush or box with a height for other water.
+Reflections: reflection probe (cube map) as base, on-screen reflections on top for characters and near objects.
+Steps: 1 find, show and hide the game's water. 2 our surface (waves, depth colour, clear shallows, sparkle).
+3 reflections. 4 shoreline foam and drying wet sand. 5 ripples, splashes, wet footprints.
+Level data oddity (beach): the seabed (sea_a_base, y -208) has a triangular gap about (51,-862) (212,-638) (268,-820),
+invisible in the game because the water covers it. Step 2 must take water depth from a seabed height map with gaps filled
+from their surroundings, so holes never show as deep dark patches. Expect similar gaps in other levels.

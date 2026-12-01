@@ -745,3 +745,5 @@ GL4c (user play): bleeding still happens (running dust turns grass white; enemie
 - Level textures are reachable from the scenery decoder: material index (node 0x4D), name/id (node 0x26), UVs (V2-32 @0x2B), TIM2 table [CONFIRMED offline on logs/level/beach_pcsx2_ram.bin: textured top-down rebuild matches]
 - Beach mystery shadow: records sea_a_hana01-05 are templates drawn by the scenery decoder at the origin (y~3, floor y~-156) and cast shadows; no vertex lies inside the record's bounding sphere (+0xC0/+0xCC); that rule flags only these 5 across 6 dumps [CONFIRMED offline data; shadow link INFERRED] excluded in GL10 [user check of shadow pending]
 - Grass push field (characters part the grass, spring back): user confirmed in game 2026-11-30 (GL12).
+
+W1-hide: clearing record+0x32 hides the sea. REFUTED [pcsx2, user view]. Moving record translation y hides it. CONFIRMED [pcsx2].

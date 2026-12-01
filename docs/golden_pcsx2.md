@@ -343,3 +343,9 @@ Screen 512x448, fbp 0x0000 psm00. After the 3D scene, before the HUD. No GS->EE 
 6. Four flare/sun draws (textures tbp 0x3FA0, 0x2C20, 0x2F40, 0x2F80; Z always at 0xFFFFFFFF) with ALPHA 0,2,1,1:
    Cs * Ad + Cd, i.e. additive, scaled by that visibility alpha.
 7. Full-screen sprite afterwards restores the buffer (TEST 0x31001, FB only).
+
+## Hiding the sea (seaside_a, 2026-12-01, memory writes approved by user, all restored)
+- Model records: sea_a_sea01, sea_a_nami01..04 (name at +0, matrix at +0x50, translation y at +0x84, vis byte +0x32).
+- Writing 0 to +0x32 of sea_a_sea01: value stays, sea still drawn. [CONFIRMED pcsx2: user view]
+- Writing -100000.0 to +0x84: that model disappears and stays hidden. sea_a_sea01 = the water surface;
+  sea_a_nami01..04 = foam around rocks and the net pattern. All five hidden: no water left, clean sand seabed and sky.
