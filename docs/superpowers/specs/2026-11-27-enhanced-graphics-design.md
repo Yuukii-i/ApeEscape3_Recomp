@@ -404,3 +404,13 @@ wide soft rays between buildings, very smooth with no blobs.
 - Step 1 confirmed 2026-11-30: debug view shows warm bounce on walls beside sunlit floor; bake 5.2 s, 29680 probes. Noise grain from the reconstructed normals to be fixed in step 2. One run stuttered badly right after a build; the next ran at 60.
 - Step 2 confirmed 2026-11-30 (bounce blended into the picture, smooth normals). Beach look accepted with bounce strength 1.02, sat 1.1, sky 0.65, plus ao 0.6 / radius 7, sun shadows 0.33, form 0.3 smooth 1 (sky tint 0.93,0.98,1.1).
 - Beam work finished: user confirmed the smoother sun beam flare (2026-11-30).
+
+## Surface relief (approved 2026-11-30: bumps from level textures, then parallax)
+Goal: floors, walls and sand look like they have depth. Lighting only; silhouettes and collision stay flat.
+Approaches considered: (A) guess bumps from the screen picture: quick, but shadow edges and paint become fake ridges.
+(B) height maps from the level textures, laid on the decoded level geometry: stable, ignores shadows and characters, per material.
+(C) B plus parallax. Chosen: C, built in steps.
+1. Height maps from level textures + debug view.
+2. Lit bumps (sun, bounce light, lamps).
+3. Parallax: shift lookups into the game's own rendered picture (no redraw, keeps its shading); never pull character or object pixels; fade at low angles and distance; depth per material (zero allowed). Untested idea.
+4. Tool to point at a surface and tune its material (also the basis for wet stone vs dry sand later).
