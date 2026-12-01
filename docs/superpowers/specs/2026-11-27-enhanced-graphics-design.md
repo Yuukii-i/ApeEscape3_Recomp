@@ -440,3 +440,5 @@ Steps: 1 find, show and hide the game's water. 2 our surface (waves, depth colou
 Level data oddity (beach): the seabed (sea_a_base, y -208) has a triangular gap about (51,-862) (212,-638) (268,-820),
 invisible in the game because the water covers it. Step 2 must take water depth from a seabed height map with gaps filled
 from their surroundings, so holes never show as deep dark patches. Expect similar gaps in other levels.
+Later (user, 2026-12-01): water light patterns, mainly for cave levels: (a) rippling light on the bottom under water
+(caustics), (b) rippling light thrown up onto nearby walls and ceilings. Per level strength.
