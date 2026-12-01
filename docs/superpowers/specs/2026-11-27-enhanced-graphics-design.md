@@ -442,3 +442,7 @@ invisible in the game because the water covers it. Step 2 must take water depth 
 from their surroundings, so holes never show as deep dark patches. Expect similar gaps in other levels.
 Later (user, 2026-12-01): water light patterns, mainly for cave levels: (a) rippling light on the bottom under water
 (caustics), (b) rippling light thrown up onto nearby walls and ceilings. Per level strength.
+Water look revision (user, 2026-12-01): "drinkable" water, bright anime lagoon mixed with realism, before further shore work.
+Order: (1) clear absorbing water, light patterns on the floor, screen reflections, fine ripples and glints, calm reflective
+distance; (2) shore as a thin moving sheet of water with foam lip and wet sand; (3) character rings, wake, splashes;
+(4) draw water before see-through geometry (fence artefacts). Later: objects under water (pebbles, shells).
