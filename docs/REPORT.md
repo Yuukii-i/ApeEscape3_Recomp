@@ -1,18 +1,15 @@
-Task W1b
+Task W2c
 
-## Summary of Changes
+Replaced shader-side `hash21`/`noiseGrad` wave noise with a CPU-generated tileable 256x256 `RG8` mipmapped wave-gradient texture (`FEAT-WATER2c`), fixed ray direction precision, and scaled sparkle net distortion by `waves`. Note: per task constraints, the project was not built or run.
 
-1. **Hide Game Water via Matrix Translation Y (`PS2Recomp/ps2xRuntime/src/lib/render/rd_scenery.cpp`, `PS2Recomp/ps2xRuntime/src/lib/render/rd_scenery_decode.cpp`, `NOTES.md`, marked `// FEAT-WATER1b`)**
-   - Replaced the `flag32` (`record+0x32`) write in `ps2xSceneryTick` with writing `-100000.0f` to the record's matrix translation Y (`record+0x84`), storing the original float once per record (or `curTy + 100000.0f` if already `< -50000.0f`).
-   - Kept the record-name verification before every write/restore, and restored the original float when switched off, on stage change, when Enhanced is off, and at shutdown.
-   - In `rd_scenery_decode.cpp`, for water records whose `W[3][1] < -50000.0f`, added `100000.0f` right after reading `W` (before transforming vertices, `anyInSphere`, and `matrixH`) so `water` keeps its real position and `layoutHash`, `matrixHash`, `pieces`, shadows, bounce, and grass do not change or re-trigger.
-   - Updated the **Hide game water** row in `NOTES.md` `"26. Hack Ledger"`.
+## Changes
 
-2. **World-Space Distance Depth Tolerance (`PS2Recomp/ps2xRuntime/shaders/water.frag`, `PS2Recomp/ps2xRuntime/shaders/water.vert`, `PS2Recomp/ps2xRuntime/src/lib/render/rd_water_vk.inc`, marked `// FEAT-WATER1b`)**
-   - Extended `WaterUniforms` (C++ + GLSL std140, with `static_assert`) with `worldFromNdc`, `camRowW`, and `target`.
-   - Updated `water.frag` to convert `sceneDepth` and `inWorldPos` to camera distance (`camRowW`), treating sky as infinitely far and showing water only when `waterDist <= sceneDist + max(0.5, 0.0005 * sceneDist)` world units.
-
-## Verification
-- Verified `WaterUniforms` std140 layout across `rd_water_vk.inc`, `water.vert`, and `water.frag`, and verified `record+0x84` offset and `W[3][1]` restoration before `matrixH`. Build and game execution were not run per task constraints.
+- `PS2Recomp/ps2xRuntime/src/lib/render/rd_water_vk.inc`
+  - Added `waterEnsureWaveTex()` to generate once on the CPU a tileable 256x256 `VK_FORMAT_R8G8_UNORM` texture (`9` mip levels) from periodic 16x16 value-noise analytic gradients, uploaded with all mip levels and bound at `binding = 6` with `SamplerKey{MipLinear, Linear, Repeat, Repeat}`.
+  - Updated `surfB` (`7` bindings), `poolSizes[1]` (`8u * s_vk.framesInFlight`), `sw[7]` in `waterDraw`, and cleanup in `waterDestroy()`.
+- `PS2Recomp/ps2xRuntime/shaders/water_surf.frag`
+  - Removed `hash21` and `noiseGrad`, added `uWaveGrad` (`binding = 6`) and `sampleWaveGrad()`, and computed `waveGrad` from 3 scrolling, rotated/scaled texture lookups preserving the existing wave strength and speed.
+  - Computed `rd` from `uCamPos.xyz` and one far unprojected point (`ndc.z = 0.9`).
+  - Scaled sparkle net wave distortion by `uWaterParam.z` (`waves = 0` produces an undistorted net).
 
 STATUS: DONE
