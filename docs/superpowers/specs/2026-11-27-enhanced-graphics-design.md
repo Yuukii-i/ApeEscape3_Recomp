@@ -414,3 +414,8 @@ Approaches considered: (A) guess bumps from the screen picture: quick, but shado
 2. Lit bumps (sun, bounce light, lamps).
 3. Parallax: shift lookups into the game's own rendered picture (no redraw, keeps its shading); never pull character or object pixels; fade at low angles and distance; depth per material (zero allowed). Untested idea.
 4. Tool to point at a surface and tune its material (also the basis for wet stone vs dry sand later).
+
+Status 2026-11-30: PARKED after step 2 by user choice. Heights (with a thin-gap variant that avoids dents) and lit bumps work.
+The main limit is the very low resolution of the level textures. Parallax and the per-surface tool are deferred.
+Possible later feature: sharper textures (upscale or replacement), which would help the floor more than further bump tuning.
+Next: depth of field.
