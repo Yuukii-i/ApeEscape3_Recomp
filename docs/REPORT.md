@@ -1,31 +1,23 @@
-Task T65
+Task T67
 
-## Summary of Changes
-Implemented alpha-test cutout depth rejection for blended depth-writing 3D draws (such as monkey nets) while water see-through is active, restricted `seeThroughDraws` capture to `depthMask == false`, and added the runtime-only F1 Water slider.
+## Verified Root Causes
+1. **Purely negative splash impulse & round Gaussian dent** (`PS2Recomp/ps2xRuntime/shaders/water_ripple.frag:183-190`): `spMask` was a single centered Gaussian `exp(-(d*d)/(rSp*rSp))` with `v -= spMask * 26.0 * imp` and negatively biased `h += spMask * (nSp2 - 0.55) * 0.85 * imp`, carving a deep circular pit.
+2. **Multi-frame splash re-injection** (`PS2Recomp/ps2xRuntime/src/lib/render/rd_water_vk.inc:4949-4965`): `cur.vy` is exponentially smoothed (`velAlpha = 1 - exp(-rDt * 14)`), so `landedInWater` (`pa.vy < -28.0f && (cur.vy - pa.vy) > 30.0f`) and `entered`/`exited` could re-trigger across multiple consecutive frames for a single jump/landing.
+3. **Unbalanced running wake & accumulation** (`PS2Recomp/ps2xRuntime/shaders/water_ripple.frag:100,148-155`): `backD2` had a larger footprint than `frontD2` with nearly 1:1 velocity (`11.5` vs `-10.5`) and direct `h` push (`0.14` vs `-0.12`), while `h` clamped at `[-2.0, 2.0]` without restoring force or extra negative damping.
+4. **No depth limit on mesh displacement** (`PS2Recomp/ps2xRuntime/shaders/water_mesh.vert:356-358`): `ripH = sampleRippleHeightLod(xz) * reactdisp * 1.35 * meshFadeRip` was added directly to `worldPos.y` with no limit against local still-water depth (`depth`), pushing the surface below the seabed in shallow water.
+5. **Shading depth/transparency saw dipped water as gone** (`PS2Recomp/ps2xRuntime/shaders/water_surf.frag:691-694,1005-1006,1027`): `waterDepth` was computed from displaced `waterY` (`hitPos.y`), so downward ripple displacement triggered `waterDepth <= 0.001 -> discard` and `edgeAlpha = smoothstep(0.0, 0.4, waterDepth)` transparency.
 
-### Modified Files
-1. [rd_gfx_vk.cpp](file:///c:/ApeEscape3_Recomp/PS2Recomp/ps2xRuntime/src/lib/render/rd_gfx_vk.cpp) (`// FEAT-T65`)
-   - **Per-frame state & runtime threshold**: Added `rdgfx_vk::s_cutoutDepthThresh` (default `8`, range `0..96`) with global accessors `ps2xWaterCutoutDepthThreshold()` and `ps2xWaterSetCutoutDepthThreshold(int)` (no runtime header changes). In `beginFrame()`, cached `s_vk.enhCutoutThresh = s_vk.enhRecordSeeThrough ? std::clamp(thresh, 0, 96) : 0`.
-   - **Main scene pass override (`prepareDraw()`, `drawArrays()`, `drawIndexed()`)**:
-     - Where applied: in `prepareDraw()`, when `s_vk.enhCutoutThresh > 0` (so `settings.water.seethrough` is active) and `uMode2d == 0`, `uTex != 0`, `uTcc == 1`, `uFixAlpha < 0.0f`, `uVpB[3] > 0.5f`, `blendEnable`, `eqRgb == Add`, `srcRgb == SrcAlpha`, `dstRgb == OneMinusSrcAlpha`, `depthTest`, `depthMask`, and `uAtst == 1`. Draws that already alpha test (`uAtst != 1`, including `atInvert` split pairs) are untouched.
-     - Why it cannot leak: `prepareDraw()` builds a local `PushConstants effectivePc = s_vk.pc` and sets `uAtst = 5` (GEQUAL), `uAref = s_vk.enhCutoutThresh`, `uAtInvert = 0` on `effectivePc` only—never mutating `s_vk.pc` (saved GS state) or `s_vk.curAtInvert`. `s_vk.lastPc` tracks `effectivePc` as pushed to the command buffer, and `s_vk.lastPcHadCutoutOverride` forces the push-constant diff check on the next non-overridden draw even when `s_vk.dirtyPushConstants` is `false`, restoring `s_vk.pc`'s original `uAtst`/`uAref`/`uAtInvert`. `invalidateCommandBufferState()` resets `s_vk.lastPcHadCutoutOverride = false`. In `drawArrays()` and `drawIndexed()`, `firstInst` is forced to `0u` when `s_vk.curDrawCutoutOverride` is true so `vAtInvert` cannot invert the overridden test.
-   - **See-through mask capture (`recordSeeThroughDraw()`, `probeHandle3dDraw()`)**:
-     - Extracted `recordSeeThroughDraw()` shared by `drawArrays()` and `drawIndexed()`. Draws with `depthMask == true` (non-screen, non-additive, non-lowalpha) are skipped from `seeThroughDraws` and counted in `s_vk.stStatZWrite` (and classified as `"zwrite"` in `probeHandle3dDraw()`). Additive capture (`additiveDraws`) and T62 classes remain unchanged.
-   - **Draw order dump (`endFrame()`, `probeHandle3dDraw()`)**:
-     - Added `cutoutThresh` to `DrawOrderEntry`, `sameState`, and `logs/draw_order.txt` (`cutout=<N>`).
-
-2. [rd_water_vk.inc](file:///c:/ApeEscape3_Recomp/PS2Recomp/ps2xRuntime/src/lib/render/rd_water_vk.inc) (`// FEAT-T65`)
-   - Updated the per-stage `[water] seethrough` log line to include `zwrite=%u` (`s_vk.stStatZWrite`).
-
-3. [ps2_debug_panel.cpp](file:///c:/ApeEscape3_Recomp/PS2Recomp/ps2xRuntime/src/lib/ps2_debug_panel.cpp) (`// FEAT-T65`)
-   - Added global `extern` declarations for `ps2xWaterCutoutDepthThreshold()` and `ps2xWaterSetCutoutDepthThreshold(int)` and added the runtime-only `Cutout depth threshold` (`0..96`) slider in the F1 Water section.
-
-## Expected Cost
-- **CPU**: One cached integer/boolean check in `prepareDraw()`. Consecutive overridden draws share `effectivePc` and emit zero extra `vkCmdPushConstants` calls; transitions into/out of an overridden run push only the 12-byte `uAtst`/`uAref`/`uAtInvert` span. Skipping `depthMask == true` draws in `seeThroughDraws` eliminates ~600 replayed draws and pipeline/descriptor/push-constant bindings per frame in the offscreen see-through pass.
-- **GPU**: Main pass adds a single integer alpha-threshold `discard` on matching blended depth-writing draws (only while `water.seethrough` is active and threshold > 0), while saving ~600 redundant full-world draws from the see-through mask pass.
-
-## Verification
-- Code review of all edited regions in `rd_gfx_vk.cpp`, `rd_water_vk.inc`, and `ps2_debug_panel.cpp` confirmed symbol names, declaration order, push-constant cache/dirty-flag handling, `firstInst` / `curAtInvert` handling, and ImGui ID balance.
-- No shell commands, builds, game runs, or commits were performed per instructions.
+## Changes & New Numeric Limits (`// FEAT-T67`)
+- **`PS2Recomp/ps2xRuntime/shaders/water_mesh.vert`**:
+  - Hard depth limit with `tanh` soft knee (no flat-bottomed disc): downward `ripH` capped at `min(0.35, 0.25 * depth)`; upward `ripH` soft-capped at `0.9` units (`0.9 * tanh(ripH / 0.9)`). Applied to `ripH` for all clipmap levels; passed to fragment shader via `outRipH` (`location = 2`).
+- **`PS2Recomp/ps2xRuntime/shaders/water_surf.frag`**:
+  - `waterDepth` uses `shadeWaterY = waterY - min(inRipH, 0.0)` so downward ripple displacement never causes `discard` or transparent `edgeAlpha`.
+  - Ripple normal gradient uses `max(uWaterParam5.x, 0.25)` so normals still react when `reactdisp = 0` while geometry stays flat.
+- **`PS2Recomp/ps2xRuntime/shaders/water_ripple.frag`**:
+  - Splash source replaced with 6 randomly offset, randomly sized zero-mean droplet lobes (`0.3673 * gOut - gIn`) modulated by noise (`0.45 + 1.10 * nSp2`), `v` gain `9.5 * imp`, `h` kick `0.16 * imp`.
+  - Moving wake made zero-mean with ~1:2 rear hollow vs front push (`frontMask * 5.2 - backMask * 2.6` in `v`, `0.035 / 0.0175` in `h`, wider rear footprint `0.95 * 0.75` vs `0.55 * 0.65`); idle standing-still pulse unchanged.
+  - Added restoring force (`-10.0 * h` for `h < 0`, `-3.0 * h` for `h >= 0`), extra negative damping (`0.94` ramp for `h < -0.15` to `-0.75`), and tighter `h` clamp `[-0.85, 1.25]`.
+- **`PS2Recomp/ps2xRuntime/src/lib/render/rd_water_vk.inc`**:
+  - Added `TrackedRippleActor::splashCooldown` (`0.25f` s) so each entry/exit/landing event injects a splash burst at most once.
 
 STATUS: DONE
