@@ -747,3 +747,4 @@ GL4c (user play): bleeding still happens (running dust turns grass white; enemie
 - Grass push field (characters part the grass, spring back): user confirmed in game 2026-11-30 (GL12).
 
 W1-hide: clearing record+0x32 hides the sea. REFUTED [pcsx2, user view]. Moving record translation y hides it. CONFIRMED [pcsx2].
+- T65 water missing behind monkey net: net holes write depth (world draws 89-587 blend + zwrite + ATST always) [CONFIRMED logs/draw_order.txt draw state; cause INFERRED] -> fixed by alpha cutoff, user confirmed: CONFIRMED
