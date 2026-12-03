@@ -1,28 +1,35 @@
-Task T43
+Task T48
 
 Summary:
-Removed the T42 height-field bay simulation and replaced it with a background-thread Eikonal (Fast Marching) arrival-time, smoothed travel-direction, and shelter field (`512x512` `RGBA16F`) driving forward-travelling guided bay waves, asymmetric beach swash, synchronized foam/wet-sand phases, and a per-zone still-water mode (`water.mode`).
+Fixed the broken T46 clipmap ring geometry so every level (0..8) uses the same half-width `H` cells (`32 / 40 / 48` per quality) with `s0 = 96.0 / H`, inner hole `h = H/2 - 2` on levels `>= 1` (2-cell overlap margin covering max snap offset `<= s_L`), downward depth bias `-0.02 * lvl` on coarser levels so finer levels win the depth test without z-fighting, and uniform `kOuter = H` geomorphing in `water_mesh.vert`.
+
+Cause:
+In T46, level 0 used `K0 = 2 * KR` while ring levels `>= 1` used half-width `KR` with hole `KR - 2`, so level 1 had the same outer extent as level 0 (`2 * KR * s0`) and every ring only drew a 2-cell border strip, leaving gaps between levels.
 
 Changes:
-- Removed T42 bay simulation:
-  - Removed `PS2X_WATER_BAY_FRAG_SPV` custom command, shader target dependency, and `POST_BUILD` copy from `CMakeLists.txt` (note: `del` on `PS2Recomp/ps2xRuntime/shaders/water_bay.frag` returned `Access is denied` in the sandbox, though it is no longer referenced or built).
-  - Removed all `bay*` Vulkan images, pipelines, descriptor sets/layouts/pools, pass execution, and `uBaySim` shader references from `rd_water_vk.inc`, `water_mesh.vert`, and `water_surf.frag`.
-  - Removed `water.sim`, `water.simheight`, `water.simreflect`, and `water.crash` from `rd_enhance.h`, `rd_enhance_profile.cpp`, and `ps2_debug_panel.cpp`.
-- Eikonal Arrival-Time Field (`PS2Recomp/ps2xRuntime/src/lib/render/rd_water_vk.inc`, `// FEAT-T43`):
-  - Added `512x512` `VK_FORMAT_R16G16B16A16_SFLOAT` `arrivalImg` / `arrivalView` / `arrivalStaging` (bound at `binding = 17` as `uArrivalMap` with `VERTEX_BIT | FRAGMENT_BIT`).
-  - Inside `obstWorkerLoop` (rebuilt on map, obstacle/shape, or `winddir` change), solved the 2D Eikonal equation via Fast Marching from upwind plane-wave seeds in `water.winddir`, using depth-dependent wave speed `clamp(sqrt(98.1 * depth) * 4.5, 4.0, 32.0)` and blocking land, geometry piercing the surface, and user rock shapes.
-  - Extrapolated arrival times into shoreline edges, computed normalized travel direction from `grad(T)` with seam damping where opposing fronts meet, combined with obstacle energy/calm masks into `shelter` (`0..1`), smoothed all channels (`T`, `dirX`, `dirZ`, `shelter`), and packed into `arrivalBufs` (`RGBA16F`).
-- Guided Waves, Swash & Still Water (`PS2Recomp/ps2xRuntime/shaders/water_mesh.vert`, `water_surf.frag`, `// FEAT-T43`):
-  - Cross-faded far open-sea analytic waves over `340` units (`smoothstep(80.0, 420.0, edgeDist)`, `>= 300` units) into guided forward-moving bay waves driven by `phase = (time * shorespeed - arrival) / rhythm` with steeper front faces, uneven groups, shoaling, and `depth * 0.4` ankle-deep clamping.
-  - Added asymmetric beach swash (`~35%` fast rise, `~65%` slow drain, `>= 0` so the lagoon floor never drains) scaled by `water.runup`, and synced `shoreBreakerCover` and wet-sand `pSc` to the same guided phase.
-  - Kept short chop and detail normals active into shallows (smooth depth fade via `smoothstep(0.15, 3.5, waterDepth)`).
-  - Implemented `water.mode` (`0` = sea with waves, `1` = still water with no travelling waves/swash and only light chop + character ripples).
-- Settings & Debug Views (`rd_enhance.h`, `rd_enhance_profile.cpp`, `rd_gfx_vk.cpp`, `ps2_debug_panel.cpp`):
-  - Added `water.shorespeed` (`0..3`, default `1.0`) and `water.mode` (`0..1`, default `0`) `SETTING_FIELD` + F1 controls.
-  - Added `"Arrival time"` (mode `7`) and `"Shelter"` (mode `8`) to `"Water show"` (updated clamps to `0..8`).
+- `PS2Recomp/ps2xRuntime/src/lib/render/rd_water_vk.inc` (`// FEAT-T48`):
+  - Rebuilt all 9 clipmap levels (`0..8`) with half-width `H = {32, 40, 48}` (`W = 2H + 1`), `L0` full `[-H, +H]^2`, `L >= 1` ring minus `[-h, +h)^2` with `h = H/2 - 2`.
+  - Set `kClipS0 = 96.0f / H` (`{3.0, 2.4, 2.0}`) and `kClipKRing = H` (`{32, 40, 48}`) in `su.waterParam13[2..3]`.
+  - Totals for `H = 40` (Medium): `9 * 81^2 = 59,049` vertices in VBO (`<= 70k`), `49,249` vertices referenced (`6,561 + 8 * 5,336`), `154,944` indices (`VK_INDEX_TYPE_UINT32`).
+- `PS2Recomp/ps2xRuntime/shaders/water_mesh.vert` (`// FEAT-T48`):
+  - Removed the `2.0 * kRing` special case so `kOuter = max(uWaterParam13.w, 16.0)` (`H`) for all levels, geomorphing in `[0.75 * H, H - 2]`.
+  - Added `-0.02 * lvl` downward Y bias on coarser levels so finer levels always win the depth test cleanly.
+
+Hand-Verified Coverage Table for `H = 40` (`s0 = 2.4`, `h = 18`):
+| Level | Cell Size `s_L` | Inner Hole (`[-h, +h]`) | Outer Extent (`[-H, +H]`) |
+|---|---|---|---|
+| 0 | 2.4 | none | +-96.0 |
+| 1 | 4.8 | +-86.4 | +-192.0 |
+| 2 | 9.6 | +-172.8 | +-384.0 |
+| 3 | 19.2 | +-345.6 | +-768.0 |
+| 4 | 38.4 | +-691.2 | +-1536.0 |
+| 5 | 76.8 | +-1382.4 | +-3072.0 |
+| 6 | 153.6 | +-2764.8 | +-6144.0 |
+| 7 | 307.2 | +-5529.6 | +-12288.0 |
+| 8 | 614.4 | +-11059.2 | +-24576.0 |
 
 Verification:
-- Verified all T42 references removed (except `water_bay.frag` file deletion blocked by sandbox) and all `FEAT-T43` symbols, bindings (`0..17`), stage flags, formats (`VK_FORMAT_R16G16B16A16_SFLOAT`), layout transitions, std140 layout, and destroy paths via `Select-String`.
+- Validated `water_mesh.vert` and `water_surf.frag` with `glslangValidator.exe --target-env vulkan1.2 -V -l`: exited with code 0, zero errors/warnings.
 - Did not build or run the game per task constraints.
 
 STATUS: DONE
