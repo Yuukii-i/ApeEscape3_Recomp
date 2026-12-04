@@ -1,0 +1,6 @@
+Task T95
+- FIX-T95 (rd_texture.cpp): Added lastFrame to RdContentEntry (atomic g_texFrame) and 16-frame eviction in ps2xRdTexTickFrame when total rgba capacity exceeds PS2X_RD_CONTENT_MB (default 256 MB, 0=disabled), erasing oldest entries unused >= 600 frames under g_contentMutex.
+- Refreshed lastFrame on insert/lookup (~2400, ~2519/2538), g_glByContentId hits (synced on tick), and GS hit caches (g_fastCache, t_lastContentId, s_keyToContent, s_rawToContent via noteGsCidUse); propagated erased cids via g_contentEraseEpoch + g_erasedContentIds to drop stale GS/region/GL mappings so next use decodes again; added erased= to [mem] tex.
+- PROBE-T95 (rd_memprobe.cpp, 297 lines): Replaced global operator new/new[] and matching delete/delete[] (normal, nothrow, aligned, sized) using malloc/_aligned_malloc and free/_aligned_free; when PS2X_MEM_LOG=1, >=16 MB allocs log [mem] big size= live= stack= (up to 12 dbghelp SymFromAddr+SymGetLineFromAddr64 frames) with fixed-table free tracking and recursion guard.
+- rd_water_vk.inc (lines 380-420, 1090-1110, 2800-2830): No explicit 180 MB size literal is shown in those slices; candidate large CPU buffers visible there are WaterPendingMapBuild vectors (sb, dist, wh, travel), whInit in waterBuildSurfaceHeightCpu, and s_obst.bufs/arrivalBufs/reflectBufs (4*total / 4*aTotal).
+STATUS: DONE

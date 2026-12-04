@@ -349,3 +349,7 @@ Screen 512x448, fbp 0x0000 psm00. After the 3D scene, before the HUD. No GS->EE 
 - Writing 0 to +0x32 of sea_a_sea01: value stays, sea still drawn. [CONFIRMED pcsx2: user view]
 - Writing -100000.0 to +0x84: that model disappears and stays hidden. sea_a_sea01 = the water surface;
   sea_a_nami01..04 = foam around rocks and the net pattern. All five hidden: no water left, clean sand seabed and sky.
+
+## Frame time step and smoothness (2026-12-04)
+- 0x51E198: s0 at 0x51E2C0 = time since the stamp at 0x72D490 (bus ticks; a work time, about 0.67-0.69 vblank: 0x192F00, 0x19D700), used for the half-rate/blur thresholds. Settings 0x649DD0 = {0x006AF000, divider 1, 0x00880101, 0}.
+- User, same PC: the console emulator is "buttery smooth" in spots where the recomp feels choppy.
