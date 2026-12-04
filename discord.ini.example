@@ -1,0 +1,26 @@
+# Discord Rich Presence configuration for Ape Escape 3 (PC recomp).
+# Copy this file to "discord.ini" in the game's working directory and fill in your Application ID.
+# Missing discord.ini, enabled=0, or an empty client_id disables Discord Rich Presence completely.
+
+# Set to 1 to enable Discord Rich Presence (0 = disabled).
+enabled = 0
+
+# Your Discord Application ID from https://discord.com/developers/applications
+client_id =
+
+# Art asset key uploaded under Rich Presence -> Art Assets in the Discord Developer Portal.
+large_image = logo
+
+# Tooltip text shown when hovering over the large image.
+large_text = Ape Escape 3
+
+# First status line shown below the game name (leave empty to omit).
+details = Playing
+
+# Second status line shown below details (leave empty to omit).
+state =
+
+# Optional [names] section for future per-stage display name overrides:
+# [names]
+# seaside_a = Seaside Resort
+# woods_a = Monkey Woods
