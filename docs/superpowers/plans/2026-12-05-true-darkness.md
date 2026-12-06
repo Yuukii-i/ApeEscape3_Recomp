@@ -34,25 +34,28 @@ screen size, world position, how many draws share that texture. Periodic log of 
 (count, size, stability). Parallel: PCSX2 check of the monkey alarm (does the game rotate it, how on/off shows).
 Verify: clicking an alarm, lantern, button, gadget gives stable ids; shared-texture risk is visible.
 
-### T113: emitter table, steady glow, budget
+### T113: explicit tool modes
+One active tool (None default, Lamps, Fog brush, Grass brush, Beam draft, Emitter pick); clicks do nothing in None.
+
+### T115: emitter table, steady glow, budget
 Table keyed by texture (+ model), saved shared across areas; "make this emit" from the pick result. Emitting draws are
 exempt from darkening, get selective glow on exactly their pixels, and create a light at their current position.
 Budget across all lights: nearest first, fades. Verify: lantern/carousel ring lights the floor; follows moving objects;
 vanishes with the object.
 
-### T114: light rig templates
+### T116: light rig templates
 Templates per entry: steady, candle flicker, pulse, strobe, rotating alarm (two opposed cones turning, optional beams,
 on only while the alarm is active). Adds a rotate animation to the lamp rig. Verify: monkey alarm sweeps the room.
 
-### T115: neutral base colour on level surfaces
+### T117: neutral base colour on level surfaces
 Uses T111's finding: neutralise vertex colour on level draws, else decoded scenery textures at matching depth.
 Produces: `dark.flatten` (0..1, 1). Verify: painted daytime shading gone near lamps; characters and effects unchanged.
 
-### T116: lamp wall shadows
+### T118: lamp wall shadows
 Per-lamp scenery depth images (point = all directions, cone/rect = facing side), rebuilt on area load or lamp edit.
 Produces: `dark.shadows` (1); added to the level-start readiness list (ps2xLevelHoldQueryReady).
 Verify: behind a wall stays dark; no striping; first visible frame has shadows.
 
-### T117: character shadows
+### T119: character shadows
 Character-only depth for the 2-3 nearest visible lamps each frame, faded on selection change.
 Produces: `dark.charlamps` (3). Verify: characters throw moving shadows; no popping.
