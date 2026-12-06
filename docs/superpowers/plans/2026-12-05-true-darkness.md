@@ -12,7 +12,7 @@ per-frame character depth for the nearest lamps.
 ## Global constraints
 - Darkness off (default) must look exactly as today. Original renderer untouched. HUD and menus never darkened.
 - At most 32 lamps; all lamp types and flicker keep working. Aim ~2 ms GPU for the whole feature.
-- No ray tracing, no auto-placed lamps, no player light yet.
+- No ray tracing, no player light yet. Lamps come from placing, attaching to objects, and detected glow sprites.
 - rd_enhance.h is included only by render/*.cpp (checked 2026-12-05): editing it is allowed; no other headers.
 
 ## Review focus
@@ -28,15 +28,25 @@ Produces: settings `dark.on` (0), `dark.strength` (silhouette level, 0.06), `dar
 `dark.keepbright` (1.0). Report states how level draws can be told apart (input to T112).
 Verify: build EXIT 0; user: Halloween away from lamps shows silhouettes; flames and HUD bright; dark.on=0 unchanged.
 
-### T112: neutral base colour on level surfaces
+### Step 0 (user test, no build): attach feature and selective glow in Halloween with dark.on=1. Fix first if broken.
+
+### T112: measure the game's glow sprites
+Log-only probe in Halloween: per additive 3D draw count, size on screen, texture id, whether stable in world position
+over time. Output feeds the automatic-light task. PCSX2 check in parallel (what draws them, is there a light list).
+
+### T113: automatic lights and light budget
+Detect stable glow sprites, create lamps (colour, radius from sprite), remember and save per area, nearest-N budget with
+fades across all three sources. Verify: carousel ring lights the floor; lights stay when the sprite is off screen.
+
+### T114: neutral base colour on level surfaces
 Uses T111's finding: neutralise vertex colour on level draws, else decoded scenery textures at matching depth.
 Produces: `dark.flatten` (0..1, 1). Verify: painted daytime shading gone near lamps; characters and effects unchanged.
 
-### T113: lamp wall shadows
+### T115: lamp wall shadows
 Per-lamp scenery depth images (point = all directions, cone/rect = facing side), rebuilt on area load or lamp edit.
 Produces: `dark.shadows` (1); added to the level-start readiness list (ps2xLevelHoldQueryReady).
 Verify: behind a wall stays dark; no striping; first visible frame has shadows.
 
-### T114: character shadows
+### T116: character shadows
 Character-only depth for the 2-3 nearest visible lamps each frame, faded on selection change.
 Produces: `dark.charlamps` (3). Verify: characters throw moving shadows; no popping.

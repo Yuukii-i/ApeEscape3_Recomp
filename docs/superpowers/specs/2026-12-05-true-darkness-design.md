@@ -15,8 +15,7 @@ painted-in shading stays visible, and lamp light passes through walls.
 - Switched on per area (stage); every other area looks exactly as before.
 
 ## Non-goals and anti-goals
-- No ray tracing. No automatic detection of the game's torches or pumpkins (later). Lamps are the ones placed in the
-  lamp editor. No light carried by the player yet (possible later if the dark proves unfair).
+- No ray tracing. No light carried by the player yet (possible later if the dark proves unfair).
 - Must not: darken the HUD or menus; kill things that are themselves bright (flames, glows, additive effects, eyes,
   pickups' sparkle); let light visibly leak through walls; show lamp shadows popping in after a level starts.
 
@@ -26,6 +25,14 @@ painted-in shading stays visible, and lamp light passes through walls.
 - Performance work is paused, but aim for about 2 ms of GPU time on the user's PC for the whole feature.
 - Level geometry comes from the decoded scenery (positions, uvs, textures; no vertex colours).
 - No header changes unless unavoidable (full rebuild takes hours).
+
+## Light sources and budget (added 2026-12-06, user)
+One lamp list, three sources: (1) lamps placed by hand, (2) lamps attached to game objects with the object picker
+(alarms, gadgets, anything that moves; built earlier as T4, untested), (3) lamps created automatically from the game's
+own glow sprites (lanterns, carousel ring; remembered per area and saved so they stay editable). Sprites stay visible
+as the glow; the real light sits under them. More sources than the 32-lamp limit are normal, so a budget picks the
+nearest to the camera with fades; wall shadows only for the nearest few. Gadgets that should glow need the glow look
+(T3) and a real light.
 
 ## Approaches
 - **A. Shadow images per lamp (chosen).** Each lamp renders the level geometry from its position once; characters get
@@ -72,4 +79,4 @@ Shadow image layout and size, filtering, silhouette formula, how to tag draws, s
 ## My calls, please check
 - One setting per area. If one area mixes indoors and outdoors, painted indoor zones come later.
 - Only Halloween gets darkness switched on at first; interiors as you name them.
-- You place or adjust the lamps; I do not auto-place them.
+- Lamps come from three sources (see above); you can edit or delete any of them.
