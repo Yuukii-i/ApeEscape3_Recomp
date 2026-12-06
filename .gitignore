@@ -88,3 +88,6 @@ external/
 
 # local Discord Rich Presence config (use discord.ini.example as template)
 discord.ini
+
+# derived from game data, local only
+cache/
