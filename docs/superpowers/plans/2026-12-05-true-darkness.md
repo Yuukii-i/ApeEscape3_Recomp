@@ -28,25 +28,31 @@ Produces: settings `dark.on` (0), `dark.strength` (silhouette level, 0.06), `dar
 `dark.keepbright` (1.0). Report states how level draws can be told apart (input to T112).
 Verify: build EXIT 0; user: Halloween away from lamps shows silhouettes; flames and HUD bright; dark.on=0 unchanged.
 
-### Step 0 (user test, no build): attach feature and selective glow in Halloween with dark.on=1. Fix first if broken.
+### T112: click-to-identify and glow measurement
+F1 "Emitter pick": click an object in the game view, get its texture content hash, model/record if known, blend mode,
+screen size, world position, how many draws share that texture. Periodic log of additive 3D draws grouped by texture
+(count, size, stability). Parallel: PCSX2 check of the monkey alarm (does the game rotate it, how on/off shows).
+Verify: clicking an alarm, lantern, button, gadget gives stable ids; shared-texture risk is visible.
 
-### T112: measure the game's glow sprites
-Log-only probe in Halloween: per additive 3D draw count, size on screen, texture id, whether stable in world position
-over time. Output feeds the automatic-light task. PCSX2 check in parallel (what draws them, is there a light list).
+### T113: emitter table, steady glow, budget
+Table keyed by texture (+ model), saved shared across areas; "make this emit" from the pick result. Emitting draws are
+exempt from darkening, get selective glow on exactly their pixels, and create a light at their current position.
+Budget across all lights: nearest first, fades. Verify: lantern/carousel ring lights the floor; follows moving objects;
+vanishes with the object.
 
-### T113: automatic lights and light budget
-Detect stable glow sprites, create lamps (colour, radius from sprite), remember and save per area, nearest-N budget with
-fades across all three sources. Verify: carousel ring lights the floor; lights stay when the sprite is off screen.
+### T114: light rig templates
+Templates per entry: steady, candle flicker, pulse, strobe, rotating alarm (two opposed cones turning, optional beams,
+on only while the alarm is active). Adds a rotate animation to the lamp rig. Verify: monkey alarm sweeps the room.
 
-### T114: neutral base colour on level surfaces
+### T115: neutral base colour on level surfaces
 Uses T111's finding: neutralise vertex colour on level draws, else decoded scenery textures at matching depth.
 Produces: `dark.flatten` (0..1, 1). Verify: painted daytime shading gone near lamps; characters and effects unchanged.
 
-### T115: lamp wall shadows
+### T116: lamp wall shadows
 Per-lamp scenery depth images (point = all directions, cone/rect = facing side), rebuilt on area load or lamp edit.
 Produces: `dark.shadows` (1); added to the level-start readiness list (ps2xLevelHoldQueryReady).
 Verify: behind a wall stays dark; no striping; first visible frame has shadows.
 
-### T116: character shadows
+### T117: character shadows
 Character-only depth for the 2-3 nearest visible lamps each frame, faded on selection change.
 Produces: `dark.charlamps` (3). Verify: characters throw moving shadows; no popping.

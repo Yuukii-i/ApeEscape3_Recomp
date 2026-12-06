@@ -27,12 +27,18 @@ painted-in shading stays visible, and lamp light passes through walls.
 - No header changes unless unavoidable (full rebuild takes hours).
 
 ## Light sources and budget (added 2026-12-06, user)
-One lamp list, three sources: (1) lamps placed by hand, (2) lamps attached to game objects with the object picker
-(alarms, gadgets, anything that moves; built earlier as T4, untested), (3) lamps created automatically from the game's
-own glow sprites (lanterns, carousel ring; remembered per area and saved so they stay editable). Sprites stay visible
-as the glow; the real light sits under them. More sources than the 32-lamp limit are normal, so a budget picks the
-nearest to the camera with fades; wall shadows only for the nearest few. Gadgets that should glow need the glow look
-(T3) and a real light.
+Decision 2026-12-06 (user): things emit light natively, like modern games' emissive materials, instead of lights being
+attached object by object. An **emitter table** (shared by all areas, saved) is keyed to a kind of object (texture
+and, where needed, model). Anything drawn with an entry glows by itself every frame: its pixels are exempt from the
+darkening, selective glow applies to exactly those pixels, and a real light (or a small rig of lights) is created at
+its current position, so it follows moving objects and disappears when they unload. Marking is point and click
+("make this emit"), once per kind; candidates (glow sprites, bright additive draws) are suggested. The game's own glow
+sprites (lanterns, carousel ring) are entries of the same table. Hand-placed lamps remain for scenery.
+Templates: steady glow, candle flicker, pulse, strobe, and the **rotating alarm** (two opposed cone lights turning
+around the vertical axis, optional visible beams; follows the model's own spin if the game rotates it; on only while
+the alarm is active). Needs checking in the real game (PCSX2): does the game rotate the alarm, how does it show on/off.
+Budget: more lights than the 32-lamp limit is normal; nearest to the camera win with fades; wall shadows only for the
+nearest few. Risk: a texture shared with non-glowing things; key on texture plus model where needed.
 
 ## Approaches
 - **A. Shadow images per lamp (chosen).** Each lamp renders the level geometry from its position once; characters get
