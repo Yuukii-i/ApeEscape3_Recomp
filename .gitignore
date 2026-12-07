@@ -82,3 +82,12 @@ mods/
 ps2x.ini
 
 backups/
+
+# third-party SDKs downloaded for frame generation (not redistributed)
+external/
+
+# local Discord Rich Presence config (use discord.ini.example as template)
+discord.ini
+
+# derived from game data, local only
+cache/

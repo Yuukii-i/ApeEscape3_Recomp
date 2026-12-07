@@ -311,6 +311,8 @@ Every [+0x58] value differs per group (never reused). One pair per group, about 
 - Stage-entry scene (hub -> level with mission screen), vtable 0x6AE2A8 = {init 0x4E5E54, 0x4E6A80, update 0x4E6D14, ..}.
   Object +0x10 stage name ("woods_a"); factory 0x4E5B90 (caller 0x22054C). init -> 0x255A4C(stage) compares with
   current stage name at 0x649650 and loads; writes state keys next_stage_choice / stage_progress_entered (0x3714F4).
+- [recomp 2026-11-28] 0x649650 stays empty on warp-pad travel. The area loader 0x255784 writes "/stage/<name>" at
+  0x649448 (read as travel_a, snowfesta_a, toyhouse_a, bay_a in replays); "/etc/..." there on title and mission screens.
 
 ## UI layers (2026-11-26, gameplay in hub, PCSX2 reads only)
 - 2D queue manager at *0x006AF340 = 0x00794070: 35 entries of 0x20 bytes; +0x10 float depth = 4035.0 - index (confirmed in RAM). Add = sub_00508804 (via wrappers 0x24D0F4, 0x24CF88; 0x24D0F4 layer 16).
@@ -320,3 +322,34 @@ Every [+0x58] value differs per group (never reused). One pair per group, about 
 - Later (same day): recomp log shows layer depth does NOT reach GS Z. sub_00508E50 = per-frame reset of the layer queues; packet builder = *(*0x00649434+0x34) (accessors 0x3B7820 get / 0x3B7840 commit).
 - UI quad writer (PCSX2 bp, hub): sub_0050897C(a0 = layer queue entry, a1 = quad struct), reached from sub_0024D030(layer, quad) used by SpriteLayer draw 0x52028C. Each quad = DMA cnt + VIF DIRECT + GIF REGLIST packet whose first datum is PRIM (0x14C/0x15C), vertex Z 0xFFFF0000; optional trailing A+D blocks of 0x30 if quad[1]!=0 and if quad[0]&1. Committed by sub_003B7798 (a1 = end, ra 0x508D94, s3 = queue entry, s2 = quad); PRIM qword = end - 0x70 - 0x30*trailers.
 - Font drawer sub_001DF43C commits glyph runs via 0x3B7798 (ra 0x1DF85C, a1 = end); each glyph = VIF DIRECT 4qw GIF REGLIST (tag low64 0x6400000000008001) starting with PRIM 0x156 (PCSX2 bp, pause menu).
+
+## Level-load white screen (user savestate slot 3), 2026-11-27 [pcsx2]
+- White screen first renders normally (0x3B3A90 every vblank), then the load starts: repeated blocking waits in
+  0x1DC578 (a2=1) and NO frame draw for >= 1.7 s (cycles 1857M..2354M). So the real game also stops drawing while it
+  loads; the display keeps the last finished (white) frame. (An earlier note that it keeps rendering was wrong.)
+
+## Frame-drop motion blur (2026-11-27)
+- Routine 0x51E198 runs once per game frame. Elapsed time is in bus clock ticks (one vblank about 2457060); gaps over 20000000 are ignored. Thresholds at +0x360..+0x36C of the object at 0x784700.
+- Settings byte 0x649DD8 enables the half-rate fallback: 1 in levels, 0 while loading. Half-rate flag at 0x784A70, blur counter u32 0x72D498 (0 = no blur).
+- Console, slots 3, 6, 7, 8: the picture stays sharp; the fallback and blur branches were not taken after a level load.
+
+## Beach sun and lens flare (GS dump refs/pcsx2_dumps/ref_sun.zst, one frame, 2026-11-29)
+Screen 512x448, fbp 0x0000 psm00. After the 3D scene, before the HUD. No GS->EE readbacks anywhere in the dump.
+1. Sprite over the sun's 24x24 rect (x171..195, y106..130): rgba 0, TEST 0x31001 (alpha never, FB only, Z always): clears alpha.
+2. Same rect, z=0, rgba alpha 0x80, TEST 0x51001 (Z >= buffer): alpha 0x80 only where nothing wrote depth (open sky).
+3. Textured sprite: the frame (tbp 0) -> 16x16 in fbp 0x0E00 (width 128). 4. Reduces fbp 0x0E00 onto itself further.
+5. Sprite 512x448 into fbp 0 textured from tbp 0x0E00, ALPHA A,B,C,D=0,1,2,1 FIX=0: colour unchanged, only ALPHA written
+   = fraction of the rect that was sky.
+6. Four flare/sun draws (textures tbp 0x3FA0, 0x2C20, 0x2F40, 0x2F80; Z always at 0xFFFFFFFF) with ALPHA 0,2,1,1:
+   Cs * Ad + Cd, i.e. additive, scaled by that visibility alpha.
+7. Full-screen sprite afterwards restores the buffer (TEST 0x31001, FB only).
+
+## Hiding the sea (seaside_a, 2026-12-01, memory writes approved by user, all restored)
+- Model records: sea_a_sea01, sea_a_nami01..04 (name at +0, matrix at +0x50, translation y at +0x84, vis byte +0x32).
+- Writing 0 to +0x32 of sea_a_sea01: value stays, sea still drawn. [CONFIRMED pcsx2: user view]
+- Writing -100000.0 to +0x84: that model disappears and stays hidden. sea_a_sea01 = the water surface;
+  sea_a_nami01..04 = foam around rocks and the net pattern. All five hidden: no water left, clean sand seabed and sky.
+
+## Frame time step and smoothness (2026-12-04)
+- 0x51E198: s0 at 0x51E2C0 = time since the stamp at 0x72D490 (bus ticks; a work time, about 0.67-0.69 vblank: 0x192F00, 0x19D700), used for the half-rate/blur thresholds. Settings 0x649DD0 = {0x006AF000, divider 1, 0x00880101, 0}.
+- User, same PC: the console emulator is "buttery smooth" in spots where the recomp feels choppy.

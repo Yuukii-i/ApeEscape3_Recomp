@@ -1360,6 +1360,7 @@ All 12 IOP modules in `DATA.BIN` were located in the VFI File Record Table (`0x0
 | **Movie YCbCr->RGB VU1 HLE** | startPC 0x048 + Movie Active | `ps2_vu1_core.cpp`, `probe_ae.cpp` | `PS2X_MOVIE_HLE=0` to disable (Default: ON / 1); `PS2X_MOVIE_HLE_VERIFY=1` (Default: OFF / 0); `PS2X_MOVIE_HLE_STRICT=1` (Default: OFF / 0); `PS2X_MOVIE_HLE_MODE=frame` for legacy frame mode | Native replacement of movie YCbCr->RGB VU1 microcode per MSCAL from VU1 data memory (qw[TOP+0] destination pos, qw[TOP+0x20+p] Y/Cb/Cr raster) via ordered in-queue 16x16 GIF image transfer packets into CT32 GS FRAME_2 with SCISSOR_2 clipping, eliminating ~1100 MSCAL/s and ~6M point prims/s overhead without geometry assumptions. When OFF or verify, runs original VU1 microcode. |
 | **Clean stale movie CID1 slots on Close** | Opcode 0x04 Close | `PS2Recomp/ps2xRuntime/src/lib/Kernel/Syscalls/RPC.cpp` | `PS2X_CID1_CLOSE_CLEAN=0` to disable (Default: ON / 1) | Frees stale completed stream read job slots for closed fd and decrements dev30 ([0x771BB8]) to allow next movie scene tick (0x4E2730) to start. |
 | **FB: vf0 dispatch backstop** | `dispatchGuestBranch` | `PS2Recomp/ps2xRuntime/src/lib/ps2_runtime.cpp:3849` | N/A | FB: vf0 forced to {0,0,0,1} in dispatchGuestBranch; HW-faithful (vf0 read-only); remove once contexts init vf0 everywhere. |
+| **Hide game water** | `record+0x84` (matrix translation Y of decoded water records) | `PS2Recomp/ps2xRuntime/src/lib/render/rd_scenery.cpp` (`ps2xSceneryTick`) | F1 Water -> `Hide game water` (Default: OFF, unsaved) | Writes `-100000.0f` to `record+0x84` while on in Enhanced mode (verifying record name match) and restores the original float when switched off, on stage change, when Enhanced is off, or at shutdown. |
 
 ## 27. Task W: CID1:Seek & Dolby FMV Stall Analysis
 - **CID1:Seek Word Positions & Whence Flag**:
@@ -1453,3 +1454,7 @@ PERF-VK (opt-in, env PS2X_GS_VULKAN=1, default OFF): Vulkan GS backend wraps GSC
 - FEAT-DE/DE2 (2026-11-18, feature, off by default): MC switch. PS2X_MC=boy|girl or F8. Writes guest u32 0x649910 (0 boy/1 girl) when the game sets it (save load/char select, per-frame poll) and at the mission screen request (/etc/norma/). Saving afterwards stores the new MC.
 
 - FEAT-DF (2026-11-18, dev tool, inert without logs\dev_cmd.txt): dev console. warp replaces one frame of the area-scene update (0x4DE1A4) with the game's own scene creation (0x20C378 + 0x208BF4).
+
+- FIX-BLUR1 (2026-11-27, deliberate behaviour change): override of 0x51E198 clears the frame-drop blur counter (u32 0x72D498) each call and allows the half-rate mode (byte 0x649DD8) only when 10 of the last 20 frames took 2+ vblanks. PS2X_DROPBLUR=1 and PS2X_DROPGUARD=0 restore the game behaviour.
+
+- FIX-EYES1 (2026-11-28, correctness override, not a behaviour change): guest 0x100400 (palette blend) replaced by C++ in ps2_runtime.cpp because the recompiled phmadh/pinteh are wrong. PS2X_CLUTBLEND_FIX=0 restores the generated code. Remove after the translator is fixed and the code regenerated.
