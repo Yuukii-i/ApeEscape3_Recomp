@@ -8,7 +8,7 @@ j/jr (+ delay slot) or starts with an `addiu sp,sp,-N` prologue, this script
   1. adds `label_<pc>:` before that instruction's block if the function has no such label,
   2. adds `case 0x<pc>u: goto label_<pc>;` to the entry switch,
   3. registers the pc in register_functions.cpp.
-Idempotent. Patches recomp_source in place. Usage: python tools/fix_hidden_entries.py [--dry] [--from-logs] [--logs-only] [--split-returns] [--split-jumps] [--addrs <path>]"""  # FIX-CR5
+Idempotent. Patches recomp_source in place. Usage: python tools/fix_hidden_entries.py [--dry] [--from-logs] [--logs-only] [--split-returns] [--split-jumps] [--addrs <path>] [--ram <dump> ...] [--out <path>]"""  # FIX-CR5
 import bisect, pathlib, re, struct, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -22,6 +22,15 @@ SPLIT_JUMPS = "--split-jumps" in sys.argv  # FIX-CR5
 ADDRS_PATH = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--addrs=")), None)  # FIX-CR4
 if ADDRS_PATH is None and "--addrs" in sys.argv:  # FIX-CR4
     ADDRS_PATH = sys.argv[sys.argv.index("--addrs") + 1]  # FIX-CR4
+OUT_PATH = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--out=")), None)
+if OUT_PATH is None and "--out" in sys.argv:
+    OUT_PATH = sys.argv[sys.argv.index("--out") + 1]
+RAM_PATHS = [a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--ram=")]
+if "--ram" in sys.argv:
+    _ri = sys.argv.index("--ram") + 1
+    while _ri < len(sys.argv) and not sys.argv[_ri].startswith("--"):
+        RAM_PATHS.append(sys.argv[_ri])
+        _ri += 1
 TAG = "// C334"
 
 elf = ELF.read_bytes()
@@ -147,18 +156,72 @@ if SPLIT_JUMPS:  # FIX-CR5
     (ROOT / "tools" / "split_jumps.txt").write_text("\n".join(jump_lines) + ("\n" if jump_lines else ""), encoding="utf-8")  # FIX-CR5
 
 todo = []
-base_cands = (log_cands | addr_cands) if (LOGS_ONLY or ADDRS_PATH is not None) else (set(cands) | log_cands)  # FIX-CR4
-for w in sorted(base_cands | split_cands | set(jump_cands)):  # FIX-CR5
-    if (w & 3) != 0:  # FIX-CR1
-        continue  # FIX-CR1
-    c = containing(w)
-    if not c or c[0] == w or w in registered:
-        continue
-    if w in log_cands or w in addr_cands or w in split_cands or w in jump_cands or uncond(word(w - 8)) or ((word(w) >> 16) == 0x27BD and (word(w) & 0x8000)):  # FIX-CR5
+if RAM_PATHS:
+    ram_cands = set()
+    ram_dumps = []
+    for rp in RAM_PATHS:
+        data = pathlib.Path(rp).read_bytes()
+        ram_dumps.append(data)
+        usable = len(data) & ~3
+        for (w,) in struct.iter_unpack("<I", memoryview(data)[:usable]):
+            if code_lo <= w < code_hi and (w & 3) == 0:
+                ram_cands.add(w)
+
+    def read_insn(a):
+        if seg_vaddr <= a <= seg_vaddr + seg_size - 4:
+            return struct.unpack_from("<I", elf, seg_off + (a - seg_vaddr))[0]
+        off = a & 0x1FFFFFF
+        for d in ram_dumps:
+            if off <= len(d) - 4:
+                return struct.unpack_from("<I", d, off)[0]
+        return None
+
+    def is_plausible_ram_start(w):
+        ins = read_insn(w)
+        if ins is not None and (ins >> 16) in (0x27BD, 0x67BD) and (ins & 0x8000):
+            return True
+        for pad in range(4):
+            if pad > 0:
+                if read_insn(w - 4 * pad) != 0:
+                    break
+            prev = read_insn(w - 4 * pad - 8)
+            if prev is not None and uncond(prev):
+                return True
+        return False
+
+    passed_filter = [w for w in sorted(ram_cands) if is_plausible_ram_start(w)]
+    already_handled = 0
+    for w in passed_filter:
+        c = containing(w)
+        if not c or c[0] == w or w in registered:
+            already_handled += 1
+            continue
         todo.append((w, c))
-print("hidden entries to patch:", len(todo))
-for w, (fstart, _fend, _fpath) in todo:  # FIX-CR1
-    print("  0x%x (in 0x%x)" % (w, fstart))  # FIX-CR1
+    print("words in code range:", len(ram_cands))
+    print("passed filter:", len(passed_filter))
+    print("already handled:", already_handled)
+    print("hidden entries to patch:", len(todo))
+    for w, (_fstart, _fend, fpath) in todo[:30]:
+        print("  0x%x (%s)" % (w, fpath.name))
+else:
+    base_cands = (log_cands | addr_cands) if (LOGS_ONLY or ADDRS_PATH is not None) else (set(cands) | log_cands)  # FIX-CR4
+    for w in sorted(base_cands | split_cands | set(jump_cands)):  # FIX-CR5
+        if (w & 3) != 0:  # FIX-CR1
+            continue  # FIX-CR1
+        c = containing(w)
+        if not c or c[0] == w or w in registered:
+            continue
+        if w in log_cands or w in addr_cands or w in split_cands or w in jump_cands or uncond(word(w - 8)) or ((word(w) >> 16) == 0x27BD and (word(w) & 0x8000)):  # FIX-CR5
+            todo.append((w, c))
+    print("hidden entries to patch:", len(todo))
+    for w, (fstart, _fend, _fpath) in todo:  # FIX-CR1
+        print("  0x%x (in 0x%x)" % (w, fstart))  # FIX-CR1
+
+if OUT_PATH is not None:
+    out_p = pathlib.Path(OUT_PATH)
+    out_p.parent.mkdir(parents=True, exist_ok=True)
+    out_lines = ["0x%x" % w for w, _c in todo]
+    out_p.write_text("\n".join(out_lines) + ("\n" if out_lines else ""), encoding="utf-8")
 
 new_reg = []
 patched_files = {}
