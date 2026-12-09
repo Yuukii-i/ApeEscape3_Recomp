@@ -6,7 +6,7 @@ Playtest from the start, 2026-12-07 (plain graphics, aspect fill, 1080p). Screen
 | # | Issue (as reported) | Where | Shot | Status |
 |---|---|---|---|---|
 | 1 | Some 2D elements still assume 4:3: the edge of the 4:3 picture is visible | e.g. shop menu backdrop | 13 | shop fixed (T120); clipped animations fixed (T124/T125, user confirmed); other screens as reported |
-| 2 | Some transitions are still missing | various | | open |
+| 2 | Some transitions are still missing | various | | results-screen TV power-off fixed (T126-T143, user confirmed); others open |
 | 3 | UI flickers a few times during transitions/animations before staying still | mostly level start | | open |
 | 4 | In-engine cutscenes: UI broken (large black rectangles) | cutscenes | 9 | open |
 | 5 | In-engine cutscenes: geometry flickers constantly | cutscenes | | open |
