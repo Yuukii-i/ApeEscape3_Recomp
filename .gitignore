@@ -95,3 +95,15 @@ cache/
 # Derived from the game (kept locally, never in the repo)
 config.toml
 docs/vublk_backup/
+
+# Local scratch, run outputs and dumps (never commit)
+myrun*
+fpucheck.obj
+scratch_build.txt
+ps2x.ini.bak
+ps2_debug_dumps/
+/ee_gfx_decomp.cpp
+tools/hot_order.txt
+tools/cookie3d/
+__pycache__/
+docs/tasks/BUILD_ERRORS.txt
