@@ -18,6 +18,24 @@ Playtest from the start, 2026-12-07 (plain graphics, aspect fill, 1080p). Screen
 | 11 | One monkey has mesh explosions, reproducible: lasts while the game draws it, also off camera | castle | 12? | open |
 | 12 | Car monkeys frozen in place, no reaction when hit | car area | 14, 15 | cause found (H-T123); local one-site patch, full fix pending |
 
+Long playtest, 2026-12-18 (56 min, plain graphics, normal exe, log `logs/longrun_1218_2154.txt`):
+
+| # | Issue (as reported) | Where | Status |
+|---|---|---|---|
+| 13 | Speed: not okay on Silent any more, under 50 fps on Turbo in several spots | western_a/d, seaside_a, ciscocity_a/b, onsen, halloween_f, studio | investigating first (H-PERF1218) |
+| 14 | Memory constantly over 2 GB; one spike to 5.3 GB | levels 2.4-3.3 GB | movie growth fixed (MEM1/MEM1b, flat at ~950 MB); level use open |
+| 15 | Level briefing letters do not leave the screen | level briefing | open (widescreen) |
+| 16 | Monkey names not at the edge of the screen | in level | open (widescreen) |
+| 17 | Monkey icon gets split | level briefing | open |
+| 18 | An angry monkey's grasp can sometimes be escaped | in level | open, compare with PCSX2 |
+| 19 | Morph menu shows the selected morph as if the menu were 16:9 | morph menu | open (widescreen) |
+| 20 | Mesh explosions: knight monkeys, superman monkeys, slingshot | in level | open, same as 11. BIG1 build (2026-12-20): slingshot still explodes; cape monkeys (knight/super) did not explode in one test but user says NOT fixed, just not seen; treat all three as one cause (cloth/string physics, C447) |
+| 21 | Pause menu has no background when looking at a sun sprite | pause | open |
+| 22 | Results screen: 2D UI does not cover the whole screen, an effect goes beyond it | results | open (widescreen) |
+| 23 | Distant things not drawn properly | ciscocity | open, see 8-10 |
+| 24 | Monkey radar: the monkey preview gets corrupted by random things every few seconds | monkey radar (studio test, 2026-12-20) | open; render-to-texture preview, compare with PCSX2 |
+| 25 | TV studio logic slowdown not seen in the 2026-12-20 23:58 run (58 game frames/s) | studio | recheck later with a full monkey load; user does not trust one run |
+
 To check (found while fixing 1, not reported): in widescreen the 2D layer is placed with square pixels
 (scaleToShader = (h/448)*512/w), so a full 512x448 screen covers 8:7, narrower than the 4:3 a TV would show.
 Compare a menu against PCSX2 before changing anything.
@@ -43,3 +61,12 @@ Notes [INFERRED]:
   no NaN/Inf, denormals are zero. All 16 FPU_C_* variants. Fixes 12 for good; may affect 8-11, 2 [INFERRED].
 - PS2_VSQRT / PS2_VRSQRT use host sqrtf and have the same problem.
 - After it, remove the PROBE-T123 one-site patch and re-test every open issue before investigating further.
+
+## 2026-12-20 (user) TV studio slows the game logic
+- TV studio: fps stays up but the game logic runs slower (slow motion). User's guess: the in-level TV screens (render-to-texture); the monkey radar, which also shows a screen, slows the game too. Earlier audit (docs/PERF_AUDIT_1219.md): in the TV studio the game thread waits ~33% of the time, not CPU-bound. Order (user): bench -> RAM use -> TV studio.
+
+## 2026-12-20 (user) two new visual bugs, seen in today's builds (BIG1 / OPT4+IOP1)
+- UI textures (mostly) suddenly turn very sharp at some point during play (lose their smoothing). When it starts is unknown. Suspects: texture cache eviction/re-creation losing the sampler/filter state (FIX-MEM1 / content budget path), or a filtering flag taken from a stale state slot.
+- Level select (run logs/play_1220_2203.txt, MEM_LOG run, current build): in the level previews the level title is drawn twice, one copy slightly above the other. Suspects: a 2D element drawn twice (widescreen 2D handling of animated elements, PR #31), or today's math/packet changes (BIG1 float rules, OPT4 scratchpad shortcut in ee_gfx_decomp.cpp). Check first whether ps2EntryRunner_pgo_base1220.exe shows it.
+- (user follow-up) Sharp textures: random timing, most visible in the gadget UI. Double level title: never seen before today, so likely from today's builds.
+- (user) Sharp textures may also be from today: treat both bugs as possible regressions of BIG1/OPT4/IOP1. Check order: SCAN_CHECK run, then ps2EntryRunner_pgo_base1220.exe (no BIG1) and ps2EntryRunner_pgo_big1.exe (BIG1, no OPT4/IOP1) at the same spots.

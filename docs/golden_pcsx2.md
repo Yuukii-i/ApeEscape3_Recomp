@@ -128,8 +128,8 @@ Call: 319F14(a0=0x772310 [sceMpeg ctx], a1=dst 0x163A280, a2=0x300 (MB capacity)
 ## 15 Chunk magic check in 24C8B4 (12th run; bp 0x24C8E4)
  24C8B4: t4=[s0+0x34+4*[s0+0x50]] (=0x018A7E00 in pcsx2) -> [s0+4C]; lq 16 bytes at t4 compared (MMI lq/pceqw/ppach/nor/sltiu) with 16-byte constant at ELF 0x6EAFF0 = "GroupOfDataInfo\0" (47726f75704f6644617461496e666f00); equal -> [+48]=t4+0x20 (24C900), [+6C]=[t4+0x10], [+58]=[t4+0x28]... ; else branch 24CA2C (error).
  pcsx2 buffers after the CID1 Seeks: 0x018A7E00 (job1, 0x21800 B): "GroupOfDataInfo\0" 00000000 10000000 ... 12000000 08000000 00780100 ... "Mpeg2Video\0.." (data directory).
-   0x00177B00 (job0, 0x10000 B, dst differs in recomp = 0x18D000): head 54000fae 82730046 02000f24 f801cdc5 0002ccc5 62fa050c ac000fae 08000f8e d4040426 7000117e (looks like MIPS-like/ADPCM-ish binary).
-   F header @0xD15B00: 73747200 00000000 fb000000 6a170000 0e000000 00c80200 00180200 00600300 80bb0000 02000000 00040000 00400000 00000100 40040000.
+   0x00177B00 (job0, 0x10000 B, dst differs in recomp = 0x18D000): head <bytes removed> (looks like MIPS-like/ADPCM-ish binary).
+   F header @0xD15B00: <bytes removed>.
 
 ## 16 Movie file layout vs CID1 Seek positions (recomp probe_ap scan of new_dolby_pl2.str, size 1968128 = 0x1E0800)
  "GroupOfDataInfo\0" at file offsets 0x10800, 0x36000, 0x51800, 0x75800, 0x96800. Header (2048 B = 0x800) at offset 0 ('str', frames 251).
@@ -197,7 +197,7 @@ Chunk ring read per group: audio 16 KB (cmd1 flags=1) then video (cmd1 flags=0);
  PCSX2 MCP condition syntax: use [addr] for memory deref; *(u32*)/lw() are invalid and silently make the bp fire every time.
 
 ## 29 VIF1 block-fill packet with CYCLE.CL=0 (title, pcsx2 EE 0xA80AD0..0xA80B28; 20 copies at 0xA7C368, 0xA80B08...)
- words: 01005000 (STCYCL cl=0 wl=0x50) 30000000 (STROW) +4 words ROW=(3F800000 3F2F783B 3F793F47 3E812140) 20000000 (STMASK) 55555555 (all fields=row) 7C50003C (UNPACK V4-32 num=0x50 addr 0x3C) 7C500121 (UNPACK num=0x50 addr 0x121) 01000101 (STCYCL 1,1).
+ words: 01005000 (STCYCL cl=0 wl=0x50) 30000000 (STROW) +4 words ROW=(<bytes removed>) 20000000 (STMASK) 55555555 (all fields=row) 7C50003C (UNPACK V4-32 num=0x50 addr 0x3C) 7C500121 (UNPACK num=0x50 addr 0x121) 01000101 (STCYCL 1,1).
  Both UNPACKs carry NO data: with CL=0 the VIF consumes 0 source qw and writes ROW into 80 qw each.
 
 ## 30 VIF1 DMA kick + VU1 packet tables (character-select state, pcsx2 cycles ~243.5M)
@@ -353,3 +353,70 @@ Screen 512x448, fbp 0x0000 psm00. After the 3D scene, before the HUD. No GS->EE 
 ## Frame time step and smoothness (2026-12-04)
 - 0x51E198: s0 at 0x51E2C0 = time since the stamp at 0x72D490 (bus ticks; a work time, about 0.67-0.69 vblank: 0x192F00, 0x19D700), used for the half-rate/blur thresholds. Settings 0x649DD0 = {0x006AF000, divider 1, 0x00880101, 0}.
 - User, same PC: the console emulator is "buttery smooth" in spots where the recomp feels choppy.
+
+## Cutscene near/far depth blur (user screenshots, PCSX2, 2026-12-10)
+Scene stays visible, blurred in depth, with letterbox bars, on 'Of course!', 'I'm still putting the finishing touches on it' and '...change you into then! OK?'. The port showed full black with subtitles for this stretch.
+
+## Result cutscene (end of level, DoF) [pcsx2 2026-12-14, slots 1/2]
+- Plays inside hub scene travel_a (scene mgr 0x635530 -> area 0x8e0200, vtable 0x6ade10, stage 'travel_a', spawn ''). Slot 1 = loading screen after level end, slot 2 = inside cutscene. Area byte +4 goes 0 -> 1 when the cutscene starts.
+- Demo names in RAM: npc_aki_cdemo_result01/03/04/08 (0x6e5cb0..), result_0N; lua event system (demo_enter/demo_exit, se_act_*.lua).
+- Code at 0x22a110..0x22a16c loads npc_aki_cdemo_result04 (gates: globals 0x73b720/24/28, 0x647c5c) but was NOT hit on this run's path (bp at 0x22a13c/0x22a15c, cutscene started anyway).
+- pcsx2_memory_diff returned 'No changes' across a state load although bytes differ: unreliable.
+
+## Cutscene-active signal (Tomoki scene) [pcsx2 2026-12-15, slots 4 hub / 5 cutscene / 6 gameplay after]
+- Word at 0x635530 -> object. Slot 5 (cutscene): 0x873b00 = area object, vtable 0x6ade10, name 'tomo_a', byte +4 = 1.
+  Slot 4 (hub): -> object with vtable 0x6a5cd8 'DispBound'. Slot 6 (gameplay after): -> 0x862740 vtable 0x6a5cd8 'DispCenter'.
+- Same pattern as the result cutscene (area vtable 0x6ade10, byte +4 0 -> 1 at start). Cutscene active =
+  vtable([0x635530]) == 0x6ade10 && byte [obj+4] != 0. Guest 0x5e8a30 demo flag [obj+0x8a0] stayed 0 in the port (not usable).
+- REFUTED by T201d replay: that pointer signal is also on in normal level gameplay (time attack).
+- CONFIRMED signal: byte 0x74b226 = 1 in cutscenes, 0 in gameplay. Port F10 dumps: 4 cutscene dumps (Tomoki with/without
+  subtitles + a second cutscene) = 1, 3 gameplay dumps (Tomoki after, a level) = 0. PCSX2: slot 5 = 1, slots 4/6 = 0.
+  Weaker (still 1 in PCSX2 slot 6 just after the cutscene): 0x6493c0 (1/0), byte 0x647b1f (0x80/0), 0x649dd9 (0/1).
+- PCSX2 MCP trap: read right after load_state can return the previous slot's memory; call pcsx2_status first.
+
+## Boss cut-in (castle robot boss), 2026-12-16 [pcsx2]
+- Class boss::Cutin: ctor 0x1099c0 (copy 0x109b34), vtable 0x6a33a8, update method 0x109ca8 (vtable slot 10).
+  Fields: +0x5c anim handle, +0x60 float delay (counts down), +0x64/+0x65/+0x66 flags (0x66 = started).
+  When the delay hits 0 it calls 0x38C088(handle,0) at 0x109d2c (starts the anim), then 0x38C0DC/0x38C158 each frame.
+- In slot 1 the object existed (0x940c70, delay 0.35 s) and the start at 0x109d28 was hit, right when the fire breath begins.
+- Window captures every 10-30 ms from slots 1 and 2 show NO visible overlay in PCSX2 (only the fire breath), so what
+  this object draws is still unknown. Textures loaded in this stage: UI_yel_cutin1_3_m, UI_wht_cutin1_2_m.
+- The ELF string "UI_blu_cutin1_m" (0x6b93c0) is used at 0x446cf4 via 0x10A16C, next to the monkey "mark" code (player side?).
+
+## Camera controller (KBM plan, 2026-12-21) [CONFIRMED pcsx2, user turned the camera with the D-pad]
+- The camera manager list is at 0x647A78 (begin) / 0x647A7C (end). Each entry points to a camera object (vtable +0x10 = per-frame update, called from the loop at 0x20BDF0).
+- After the loop, 0x20BE1C-0x20BE44 passes eye 0x647AF0, target 0x647B00, up 0x647B10 and fov 0x647B20 to setCamera 0x2540E4. That calls lookAt 0x359EF8, which writes the view matrix 0x785B70 (through 0x406558).
+- In a level state there were 2 cameras: 0x8CD7D0 (active, name "cam_uniq_1" near 0x647A90) and 0x8D1110 (no change while turning).
+- YAW candidate: float x3 at active cam +0x230/+0x234/+0x238 (0x8CDA00..08). Value -1.337 -> 3.106 rad after ~1-2 s of D-pad turning (same in all 3 copies); followed by 2.0, 2.0 at +0x23C/+0x240. Other turning-related changes: +0x30..+0x4C (eye/target vectors), +0x3F0..+0x3FC, +0xBC0. The object is on the heap (per level): reach it through the 0x647A78 list.
+- Not yet checked: whether writing yaw turns the camera, the pitch variable, the auto-follow behaviour.
+- YAW write test [CONFIRMED pcsx2 2026-12-21]: wrote 3.106 -> 2.606 rad into all 3 copies at 0x8CDA00..08 while running. The game kept the value (still 2.606 after 1 s), and the final eye 0x647AF0 moved from (-649.2, -32.5, -573.2) to (-724.1, -32.5, -518.1) while the target stayed at the player: the camera orbits the player. So the mouse camera can write the yaw directly each frame (no hook needed for yaw). Pitch still unknown.
+- PITCH [CONFIRMED pcsx2 2026-12-21, user moved the camera down ~1 s]: float x3 at active cam +0x24C/+0x250/+0x254 (0x8CDA1C..24): -0.786 -> -0.960 rad (same layout as yaw: 3 copies). -0.96 may be a clamp (not tested). +0x23C/+0x240 were 2.0/2.0 while turning and 0 at rest (likely turn speed or state). Also changes while pitching: +0x30..+0xF4 (eye/target vectors), +0x3F0..+0x3FC, +0xBC0, +0x710..+0x7D8.
+- Second PCSX2 read (2026-12-21, another state): list 0x647A78 -> 0x922CD0..0x922CD8, entries 0x89D080 and 0x8A09B0. BOTH have vtable 0x6B19A8, so the vtable cannot tell the gameplay camera apart. Entry 0: yaw 0.897 x3 at +0x230, pitch 0.0 at +0x24C (not the -0.79 seen in the first level). Entry 1: yaw 1.5708 (pi/2) x3, pitch 0. KBM1 picks the first valid entry.
+- PITCH RANGE [CONFIRMED pcsx2 seaside 2026-12-21, user held D-pad to each end]: "camera all the way up" = -0.960 (0xBF75BE09), "all the way down" = +1.2216 (0x3F9C61A8). The level starts at 0.0. So the game clamps pitch to [-0.960, +1.222]; KBM pitch limits must use these values.
+
+## Player camera smoothing (pcsx2, 2026-12-21, seaside, cam obj 0x89EAD0 "player_camera")
+- Yaw +0x230 = target (keeps a written value; drifts back slowly ~0.03-0.05/frame-batch = auto-follow), +0x234 = current
+  (follows +0x230 within a frame or two), +0x238 = derived, rewritten every frame (writing it alone does nothing).
+- Eye does NOT snap to the yaw: after yaw 0.914 -> 2.414, eye angle went 0.914 -> 1.40 -> 2.03 over several
+  continue/pause samples, moving on a straight line (horizontal distance 55 -> 46 during the turn). That lag + pull-in
+  is the "camera patch" feel of KBM2.
+- obj+0x30 = camera eye, obj+0x40 = camera target; 0x20C078 blends the list cameras' eyes by weight into 0x647AF0.
+  Smoothing helpers at 0x57F63C (linear curve f(t)=t), 0x57F64C (other curve); tween blocks with dt 1/60 and 0.5 s.
+- Frame loop 0x20BE1C-44 passes eye/target/up BY VALUE (a1/a2/a3 = lq 0x647AF0/0x647B00/0x647B10) to setCamera
+  0x2540E4; that reaches lookAt 0x406558 from ra 0x359F30 with a0=0x785B70 (the freecam hook point).
+- Yaw convention: target - eye = R*(sin yaw, dy, cos yaw) (checked at yaw 0.914: (-43.6,..,-33.6) = -55*(0.792,0.610) for eye-target).
+
+## TV studio screen capture (pcsx2, 2026-12-21, studio spot past the door)
+- sceGsExecStoreImage = guest 0x404688 (config.toml). Callers: 0x28437C (in 0x284268), 0x51EC9C, 0x51EDAC (in 0x51EBE4).
+- In the studio it fires at once while standing still, from 0x284268: a loop that polls VIF1_MARK 0x10003C30 until bit
+  0x4000 (a MARK in the VIF1 stream = capture request id in the low bits), looks up a handler (0x2845DC/0x2845F8,
+  vtable+0xC fills w/h/dst), builds the packet with 0x404548 at 0x73FB30, then StoreImage to dst (a1=0x0178C210).
+- Packet: BITBLTBUF=0x00040000 (SBP 0, SBW 4 = 256 px, PSMCT32), TRXPOS 0,0, TRXREG 256x256 -> 256 KB read from VRAM 0.
+
+## Camera manager (pcsx2, 2026-12-22)
+- Manager at 0x647A78: list begin/end/cap at +0/+4/+8; **0x647A84 = active camera object** (seen = StationCam 0x922B60 while a station shot showed). Final view eye/target/up/fov at 0x647AF0/0x647B00/0x647B10/0x647B20 equal the active camera's +0x30/+0x40 byte for byte. Per-frame update 0x20BDC8 calls vtable+0x10 on every listed camera, then lookAt 0x2540E4 -> 0x359EF8 (fwd = target - eye). CONFIRMED normal play: 0x647A84 = 0x88BD90 = player_camera (vtable 0x6B19A8). Final eye x/z equal the active camera eye, y differed (-7.4 vs obj eye y), so the final view adds a height offset after the camera.
+- player_camera layout (pcsx2 2026-12-22): +0x30 eye and +0x40 target at foot height; final eye = +0x30 + (+0x60) and final target = +0x40 + (+0x70); open floor +0x60=(0,26,0), +0x70=(0,17,0), eye.y==target.y, horizontal dist 55. Against a wall: horizontal dist 14.3, eye.y 6.7 below target, offsets unchanged. Real update = vtable+0x14 (0x31C90C, called from 0x20BE6C for every listed camera); it calls the mode routine (vtable+0x28), then timed interpolators (0x331AA8 vec / 0x331948 scalar; +0 time, +4 duration, +0x10 value) at +0x100/+0x1C0 (feed +0x60/+0x70), +0x140/+0x200/+0x274/+0x28C, then writes +0x30/+0x40/+0x60/+0x70 (+0x3E0 = shake added to both). Wall check sits in the mode routine (not yet traced).
+- Camera wall check (pcsx2 2026-12-22): 0x320260(a0=camera obj, a1=qword start pos (x,y,z,1) = current final eye, a2=ptr to qword move vec (x,y,z,0)) clips the move against walls in place and returns v0=1 on hit; called from 0x31FAEC (vec at sp+0x60). Seen against a wall: vec (-2.66,6.64,40.6) -> (0,0,0), v0=1. Gated by cam+0x2BC bit0; pivot built from cam+0x40 and +0x1D0/+0x20C; scratch writes at cam+0x500.
+- Inside 0x320260 (read from code, 2026-12-22): ray check 0x31D33C(a0=cam, a1=ptr qword start in / hit point out (caller passes sp+0x90 holding the start pos), a2=cam+0x500, a3=qword pivot (cam+0x40 target + offset +0x1D0/+0x20C), t0=qword far end = end + 35*unit(start-pivot)); v0 = hit. Caller then uses hit - 1.5*dir as the limit. The per-call move cap and wall sliding come after this in 0x320260 [INFERRED from code].
+- 0x31D33C real call (pcsx2 2026-12-22, near a wall): a1 qword in = start (-76.28,-12.99,1216.7,1) = current final eye; t0 = far (-83.89,-7.35,1250.4,1) = start-side end + 35*dir; a3 = pivot (-64.17,-21.99,1163.0,1). Return v0=1, a1 qword out = hit point (-78.52,-11.33,1226.6, w=0.728) which lies on the segment start->far, w = fraction along it. CORRECTION from the code of 0x31D33C: it calls 0x29023C(a0=sp result, a1=a3 PIVOT, a2=t0 FAR, a3=0, t0=1) so the ray is PIVOT->FAR; a1 and a2 are outputs only (hit point qword, normal/aux). w=0.728 is the fraction along pivot->far (z 1163 -> 1250.4). [CONFIRMED pcsx2 + code]
+- 0x31D33C reference calls (pcsx2 2026-12-22, from 0x320378, a1 out = 0x1FFFA60): OPEN pivot (-80.0,-22.0,1129.2) far (-57.9,-7.4,1215.9) -> v0=0, a1 untouched, ~15k cycles. NEAR (camera ~6 short of wall) pivot (-75.25,-22.0,950.6) far (11.69,-7.35,972.1) -> v0=1 hit (-16.49,-12.10,965.1) w=0.676 (~61 from pivot). PUSHED pivot (-50.97,-22.0,956.8) far (36.4,-19.2,978.4) -> v0=1 hit (-16.48,-20.88,965.3) w=0.395 (~35 from pivot), camera pulled in. Far = pivot + dir*(dist+35).

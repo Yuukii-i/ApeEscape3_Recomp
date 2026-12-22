@@ -193,8 +193,8 @@ Every seed fact from the project handoff was cross-checked against code, binarie
 ### 6.2 `DATA.BIN` VFI Index Binary Format (Verified at ISO LSN `3576`)
 - **First 32 bytes (`0x00..0x1F`) of `DATA.BIN`**:
   ```text
-  00000000: 56 46 49 00 01 00 00 00 3F 00 00 00 00 00 00 00  VFI.....?.......
-  00000010: 9A 0F 0A 01 88 3E 00 00 40 E3 01 00 7C F4 01 00  .....>..@...|...
+  00000000: <bytes removed>
+  00000010: <bytes removed>
   ```
   `[CONFIRMED ApeEscape3.iso:LSN_3576]`.
 - **Header Fields (`0x00..0x1F`)**:
@@ -1458,3 +1458,5 @@ PERF-VK (opt-in, env PS2X_GS_VULKAN=1, default OFF): Vulkan GS backend wraps GSC
 - FIX-BLUR1 (2026-11-27, deliberate behaviour change): override of 0x51E198 clears the frame-drop blur counter (u32 0x72D498) each call and allows the half-rate mode (byte 0x649DD8) only when 10 of the last 20 frames took 2+ vblanks. PS2X_DROPBLUR=1 and PS2X_DROPGUARD=0 restore the game behaviour.
 
 - FIX-EYES1 (2026-11-28, correctness override, not a behaviour change): guest 0x100400 (palette blend) replaced by C++ in ps2_runtime.cpp because the recompiled phmadh/pinteh are wrong. PS2X_CLUTBLEND_FIX=0 restores the generated code. Remove after the translator is fixed and the code regenerated.
+
+- FIX-T199d/e (2026-12-15, stopgap, user-approved): rd draws forced black rectangles for cutscene letterbox bars. The game clears fbp 0 black, renders the scene offscreen and copies only rows 33..417 back (sprite from tbp 0x2a00); rd draws 3D full height and drops that copy, so the bars were missing. On reaching that copy batch in the 2D order rd now draws black over the rows outside its y-range, full window width (render/rd_view.cpp drawLetterboxBarsIfCopy, frontend keep-mark in gs/gs_frontend.cpp). PS2X_RD_BARS=0 disables. Remove once rd composes the offscreen scene like the game (real fix).
