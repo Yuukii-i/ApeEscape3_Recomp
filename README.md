@@ -123,7 +123,7 @@ Press **F1** for settings (display, controllers, debug information) and **F11** 
 - `recomp_source/` : generated game code (not in the repository, generate it locally).
 - `docs/` : specs and findings. Reference behaviour is in `golden_pcsx2.md`, hypotheses in `HYPOTHESES.md`.
 - `tools/` : VFI archive tool, patch scripts for the generated code, build and analysis scripts.
-- `config.toml` : recompiler configuration.
+- `config.toml` : recompiler configuration (derived from the game; kept locally, not in the repository).
 - `NOTES.md` : verified system facts, memory maps and protocol layouts.
 
 ---

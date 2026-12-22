@@ -8,7 +8,7 @@ DRY = "--dry" in sys.argv
 # mnemonics that update MAC/Status on VU (ABS/MOVE/MR32/FTOI/ITOF/DIV/SQRT/RSQRT do not)
 FLAG_OP = re.compile(r"#\s+v(add|sub|mul|madd|msub|max|mini|opmsub|opmula)[a-z0-9]*(\.[xyzw]+)?\s", re.I)
 FLAG_OPA = re.compile(r"#\s+v(adda|suba|mula|madda|msuba)[a-z0-9]*(\.[xyzw]+)?\s", re.I)
-# the comment line looks like: // 0x3c1e9c: 0x4bc0500f  vmsubw.xyz  $vf0, ...
+# the comment line looks like: // 0x3c1e9c: <word>  vmsubw.xyz  $vf0, ...
 CMT = re.compile(r"^\s*//\s*0x[0-9a-f]+:\s*0x[0-9a-f]+\s+(v\w+)", re.I)
 MN_OK = re.compile(r"^v(add|sub|mul|madd|msub|max|mini|opmsub|opmula)", re.I)
 MN_OK2 = re.compile(r"^v(adda|suba|mula|madda|msuba)", re.I)

@@ -91,3 +91,7 @@ discord.ini
 
 # derived from game data, local only
 cache/
+
+# Derived from the game (kept locally, never in the repo)
+config.toml
+docs/vublk_backup/

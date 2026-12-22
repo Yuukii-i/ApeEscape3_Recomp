@@ -159,7 +159,7 @@ Every diff between the baseline compilation output (`build/regen_before`) and po
      ctx->pc = 0x100524u;
 -    if (GPR_U64(ctx, 15) == 0) SET_GPR_VEC(ctx, 4, GPR_VEC(ctx, 0));
 +    if (GPR_U64(ctx, 15) == 0) SET_GPR_U64(ctx, 4, GPR_U64(ctx, 0));
-     // 0x100528: 0x3e00008  jr          $ra
+     // 0x100528: <word>  jr          $ra
      ctx->pc = 0x100528u;
 ```
 
@@ -167,7 +167,7 @@ Every diff between the baseline compilation output (`build/regen_before`) and po
 ```diff
 @@ -94,5 +94,5 @@
          ctx->branch_pc = 0x1005D0u;
-         // 0x1005d4: 0x1cf100a  movz        $v0, $t6, $t7 (Delay Slot)
+         // 0x1005d4: <word>  movz        $v0, $t6, $t7 (Delay Slot)
 -        if (GPR_U64(ctx, 15) == 0) SET_GPR_VEC(ctx, 2, GPR_VEC(ctx, 14));
 +        if (GPR_U64(ctx, 15) == 0) SET_GPR_U64(ctx, 2, GPR_U64(ctx, 14));
          ctx->in_delay_slot = false;
@@ -178,7 +178,7 @@ Every diff between the baseline compilation output (`build/regen_before`) and po
 ```diff
 @@ -82,5 +82,5 @@
          ctx->branch_pc = 0x100630u;
-         // 0x100634: 0x1af100a  movz        $v0, $t5, $t7 (Delay Slot)
+         // 0x100634: <word>  movz        $v0, $t5, $t7 (Delay Slot)
 -        if (GPR_U64(ctx, 15) == 0) SET_GPR_VEC(ctx, 2, GPR_VEC(ctx, 13));
 +        if (GPR_U64(ctx, 15) == 0) SET_GPR_U64(ctx, 2, GPR_U64(ctx, 13));
          ctx->in_delay_slot = false;
@@ -204,7 +204,7 @@ Every diff between the baseline compilation output (`build/regen_before`) and po
 -    if (GPR_U64(ctx, 15) == 0) SET_GPR_VEC(ctx, 2, GPR_VEC(ctx, 6));
 +    if (GPR_U64(ctx, 15) == 0) SET_GPR_U64(ctx, 2, GPR_U64(ctx, 6));
   label_100ba8:
-     // 0x100ba8: 0x3e00008  jr          $ra
+     // 0x100ba8: <word>  jr          $ra
 ```
 
 ---
@@ -214,18 +214,18 @@ Every diff between the baseline compilation output (`build/regen_before`) and po
 #### Sample 3.1: `sub_003BA2A0_0x3ba2a0.cpp`
 ```diff
 @@ -318,5 +318,5 @@
-     // 0x3ba3dc: 0x4be0837d  vsqi.xyzw   $vf16, ($vi0++)
+     // 0x3ba3dc: <word>  vsqi.xyzw   $vf16, ($vi0++)
      ctx->pc = 0x3ba3dcu;
 -    { uint32_t addr = ((uint32_t)(ctx->vi[16] & 0x3FF)) << 4; __m128i old_val = READ128(addr); __m128 res = _mm_blendv_ps(_mm_castsi128_ps(old_val), ctx->vu0_vf[0], _mm_castsi128_ps(_mm_set_epi32(-1, -1, -1, -1))); WRITE128(addr, _mm_castps_si128(res)); ctx->vi[16] = (ctx->vi[16] + 1) & 0x3FF; }
 +    { uint32_t addr = 0x11004000u | (((uint32_t)(ctx->vi[16] & 0xFF)) << 4); __m128i old_val = READ128(addr); __m128 res = _mm_blendv_ps(_mm_castsi128_ps(old_val), ctx->vu0_vf[0], _mm_castsi128_ps(_mm_set_epi32(-1, -1, -1, -1))); WRITE128(addr, _mm_castps_si128(res)); ctx->vi[16] = (ctx->vi[16] + 1) & 0x3FF; }
-     // 0x3ba3e0: 0x8e2d0000  lw          $t5, 0x0($s1)
+     // 0x3ba3e0: <word>  lw          $t5, 0x0($s1)
      ctx->pc = 0x3ba3e0u;
 @@ -564,5 +564,5 @@
-     // 0x3ba4f0: 0x4bf0037c  vlqi.xyzw   $vf16, ($vi0++)
+     // 0x3ba4f0: <word>  vlqi.xyzw   $vf16, ($vi0++)
      ctx->pc = 0x3ba4f0u;
 -    { uint32_t addr = ((uint32_t)(ctx->vi[0] & 0x3FF)) << 4; __m128 res = _mm_castsi128_ps(READ128(addr)); __m128i mask = _mm_set_epi32(-1, -1, -1, -1); ctx->vu0_vf[16] = _mm_blendv_ps(ctx->vu0_vf[16], res, _mm_castsi128_ps(mask)); ctx->vi[0] = (ctx->vi[0] + 1) & 0x3FF; }
 +    { uint32_t addr = 0x11004000u | (((uint32_t)(ctx->vi[0] & 0xFF)) << 4); __m128 res = _mm_castsi128_ps(READ128(addr)); __m128i mask = _mm_set_epi32(-1, -1, -1, -1); ctx->vu0_vf[16] = _mm_blendv_ps(ctx->vu0_vf[16], res, _mm_castsi128_ps(mask)); }
-     // 0x3ba4f4: 0x2410ff80  addiu       $s0, $zero, -0x80
+     // 0x3ba4f4: <word>  addiu       $s0, $zero, -0x80
      ctx->pc = 0x3ba4f4u;
 ```
 
