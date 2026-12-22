@@ -1,0 +1,17 @@
+[package]
+name = "songmixer"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+cpal = "0.18.2"
+eframe = "0.38.1"
+rfd = "0.18.0"
+rtrb = "0.4.1"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+
+[profile.release]
+opt-level = 3
+strip = true
+codegen-units = 4

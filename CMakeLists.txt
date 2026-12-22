@@ -86,6 +86,11 @@ if(TARGET ps2EntryRunner)
     target_compile_definitions(ps2EntryRunner PRIVATE PS2X_HAS_RECOMPILED_GAME=1)
     if(MSVC)
         target_link_options(ps2EntryRunner PRIVATE "/FORCE:MULTIPLE")
+        set(PS2X_ORDER_FILE "${CMAKE_CURRENT_SOURCE_DIR}/tools/hot_order.txt" CACHE FILEPATH "Optional MSVC /ORDER file for hot code") # BIG1
+        if(EXISTS "${PS2X_ORDER_FILE}")
+            target_link_options(ps2EntryRunner PRIVATE "/ORDER:@${PS2X_ORDER_FILE}" "/IGNORE:4037")
+            set_property(TARGET ps2EntryRunner APPEND PROPERTY LINK_DEPENDS "${PS2X_ORDER_FILE}")
+        endif()
     elseif(MINGW OR (CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND WIN32))
         # -Wl,--allow-multiple-definition removed
     endif()

@@ -2,7 +2,7 @@
 """elide_pc_stores.py - delete provably-unneeded `ctx->pc = 0x...u;` lines.
 
 Every guest instruction in recomp_source/*.cpp is emitted as
-    // 0x3b45ec: 0x240e0002  addiu $t6, $zero, 0x2
+    // 0x3b45ec: <word>  addiu $t6, $zero, 0x2
     ctx->pc = 0x3b45ecu;
     SET_GPR_S32(...);
 The pc store is only needed before statements that can observe ctx->pc.
