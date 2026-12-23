@@ -15,7 +15,7 @@ Playtest from the start, 2026-12-07 (plain graphics, aspect fill, 1080p). Screen
 | 8 | Enemies still missing | castle | | FIXED 2026-12-23 (H-MOVN-UPPER, user confirmed castle and ciscocity) |
 | 9 | Geometry missing unless the camera looks straight at it | castle and others | 10 vs 11 | FIXED 2026-12-23 (H-MOVN-UPPER, user confirmed castle and ciscocity) |
 | 10 | Some objects or zones stop drawing further geometry | e.g. street level | 16 | FIXED (user, 2026-12-23, build with all movn/movz places repaired) |
-| 11 | One monkey has mesh explosions, reproducible: lasts while the game draws it, also off camera | castle | 12? | open |
+| 11 | One monkey has mesh explosions, reproducible: lasts while the game draws it, also off camera | castle | 12? | fixed 2026-12-23 (FIX-VUQ1); if it returns see H-VUQ in HYPOTHESES.md |
 | 12 | Car monkeys frozen in place, no reaction when hit | car area | 14, 15 | FIXED (user, 2026-12-23, build with all movn/movz places repaired) |
 
 Long playtest, 2026-12-18 (56 min, plain graphics, normal exe, log `logs/longrun_1218_2154.txt`):
@@ -29,7 +29,7 @@ Long playtest, 2026-12-18 (56 min, plain graphics, normal exe, log `logs/longrun
 | 17 | Monkey icon gets split | level briefing | open |
 | 18 | An angry monkey's grasp can sometimes be escaped | in level | open, compare with PCSX2 |
 | 19 | Morph menu shows the selected morph as if the menu were 16:9 | morph menu | open (widescreen) |
-| 20 | Mesh explosions: knight monkeys, superman monkeys, slingshot | in level | open, same as 11. BIG1 build (2026-12-20): slingshot still explodes; cape monkeys (knight/super) did not explode in one test but user says NOT fixed, just not seen; treat all three as one cause (cloth/string physics, C447) |
+| 20 | Mesh explosions: knight monkeys, superman monkeys, slingshot | in level | fixed 2026-12-23 (FIX-VUQ1), user saw none; random bug, if it returns run with PS2X_SIM_LOG=1, press F12 and see H-VUQ in HYPOTHESES.md. History: same as 11. BIG1 build (2026-12-20): slingshot still explodes; cape monkeys (knight/super) did not explode in one test but user says NOT fixed, just not seen; treat all three as one cause (cloth/string physics, C447) |
 | 21 | Pause menu has no background when looking at a sun sprite | pause | open |
 | 22 | Results screen: 2D UI does not cover the whole screen, an effect goes beyond it | results | open (widescreen) |
 | 23 | Distant things not drawn properly | ciscocity | FIXED 2026-12-23 (H-MOVN-UPPER, user confirmed castle and ciscocity) |
