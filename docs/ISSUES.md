@@ -77,6 +77,6 @@ Notes [INFERRED]:
 - FIXED (FIX-UI15, user-confirmed): coins over 999 split. Cause was our uiTag-6 side rule, not the game. NOTE: F12 [rd2dr] boxes are AFTER the HUD mapping; positions below were read as raw and must be re-checked.
 - Monkey name after a catch: uiTag 255 (untagged), glyphs at x 122-157, y 229-255; not moved by the HUD code. Compare the PCSX2 position.
 - LIVE line on the results screen: uiTag 19; line pieces x 91-292, 292-333, 333-420 (y 24-68), glint rectangle (tbp 2ce0/2c80) moves 59-465. The PCSX2 screenshot shows the line reaching both 4:3 edges, so ours may be placed differently. The background also switches image abruptly there (user report, not checked).
-- "stage!!" stays at the left edge after sliding out: dump shows it at x -165..81 (partly inside 4:3). PCSX2 save slot 1 is paused at that moment (user, 2026-12-22).
+- FIXED (FIX-UI16, user-confirmed 2026-12-23): stage-clear words visible while waiting and after sliding out. The game parks them just outside its own picture, which is visible in widescreen; they are now pushed out further as they cross the old edge (PS2X_UI_SLIDEOUT).
 - Thin dark lines under some UI sprites (e.g. trophy): likely texture edge sampling when HUD sprites are scaled. Not investigated.
 - Random 3D texture/geometry glitches for single frames (floor turns flat grey, car turns transparent, shutters/floor get rainbow noise): user screenshots 2026-12-22, hard to reproduce, not investigated.
