@@ -287,16 +287,22 @@ def decode_chain_b(buf: bytes) -> List[Tuple[Tuple[int, Tuple[float, float], Tup
     vu = VuMem()
     tris = []
     pending_strip: Optional[List[Tuple[int, int]]] = None
+    strip_count: Optional[int] = None  # real vertex count of the current strip
 
     def flush_strip() -> None:
-        nonlocal pending_strip
+        nonlocal pending_strip, strip_count
+        count, strip_count = strip_count, None
         if not pending_strip:
             return
         n = len(pending_strip)
         k = n
-        min_k = (n - 3) if n > 3 else 0
-        while k > min_k and pending_strip[k - 1][0] == 0 and pending_strip[k - 1][1] == 0:
-            k -= 1
+        if count is not None and max(3, n - 3) <= count <= n:
+            k = count
+        else:
+            # No usable count: trim the zero padding
+            min_k = (n - 3) if n > 3 else 0
+            while k > min_k and pending_strip[k - 1][0] == 0 and pending_strip[k - 1][1] == 0:
+                k -= 1
 
         def strip_entry(s: int) -> Tuple[int, Tuple[float, float], Tuple[float, float, float]]:
             pt = pending_strip[s][0] & 0x7FFF
@@ -361,6 +367,9 @@ def decode_chain_b(buf: bytes) -> List[Tuple[Tuple[int, Tuple[float, float], Tup
                     vals = struct.unpack_from(f"<{n * 2}H", buf, i)
                     pending_strip = [(vals[2 * k], vals[2 * k + 1]) for k in range(n)]
             else:
+                # V4-32 x2 to address 0: the count is the last word of the second quadword
+                if addr == 0 and n == 2 and vn == 4 and vl == 32 and i + 32 <= buf_len:
+                    strip_count = struct.unpack_from("<I", buf, i + 28)[0]
                 src = 0
                 for k in range(n):
                     fill = (wl > cl) and ((k % wl) >= cl)
@@ -782,6 +791,25 @@ def read_0x33_vectors(ram: bytes, entries: List[Tuple[int, int, int, int]],
     return np.vstack(parts)
 
 
+def vote_mesh_space(spaces: List[Tuple[int, np.ndarray]]) -> Tuple[np.ndarray, int]:
+    """Pick the mesh space most shared bones agree on, from (bone, space) candidates in cluster order."""
+    groups: List[List[Tuple[int, np.ndarray]]] = []
+    for bone, s in spaces:
+        for g in groups:
+            if np.abs(s - g[0][1]).max() <= 0.05:
+                g.append((bone, s))
+                break
+        else:
+            groups.append([(bone, s)])
+    eye = np.eye(4, dtype=np.float64)
+    # max() keeps the first group on a full tie, i.e. the lowest cluster index
+    best = max(groups, key=lambda g: (len({b for b, _ in g}), any(np.abs(s - eye).max() <= 0.05 for _, s in g)))
+    space = best[0][1]
+    if np.abs(space - eye).max() <= 0.05:
+        space = eye
+    return space, len({b for b, _ in best})
+
+
 def compute_bind_world(
     model: ParsedI3DBin,
     pc: Optional[int],
@@ -796,20 +824,57 @@ def compute_bind_world(
         if mi.mesh_idx not in remap_by_mesh:
             remap_by_mesh[mi.mesh_idx] = mi.remap
 
+    # Each mesh may have its own mesh space: align them to an anchor mesh through shared bones
+    clusters_by_mesh: Dict[int, List[Tuple[int, int]]] = {}
     for mesh_idx, mesh in enumerate(model.meshes):
         remap = remap_by_mesh.get(mesh_idx)
         if remap is None:
             continue
-        limit = min(len(mesh.inverse_binds), len(remap))
-        for c in range(limit):
+        valid = []
+        for c in range(min(len(mesh.inverse_binds), len(remap))):
             b = remap[c]
-            if 0 <= b < num_bones and bind_world[b] is None:
-                inv_m = mesh.inverse_binds[c]
-                det = float(np.linalg.det(inv_m))
-                if abs(det) > 1e-12:
-                    bind_world[b] = np.linalg.inv(inv_m)
-                else:
-                    model.warnings.append(f"Warning: singular inverseBind for bone {b} in mesh {mesh.name}")
+            if not 0 <= b < num_bones:
+                continue
+            if abs(float(np.linalg.det(mesh.inverse_binds[c]))) > 1e-12:
+                valid.append((c, b))
+            else:
+                model.warnings.append(f"Warning: singular inverseBind for bone {b} in mesh {mesh.name}")
+        if valid:
+            clusters_by_mesh[mesh_idx] = valid
+
+    # Mesh index -> mesh space, only for meshes not already in model space (read by decode_model_geometry)
+    model.mesh_spaces = {}
+    todo = sorted(clusters_by_mesh)
+    anchor = max(todo, key=lambda k: len(clusters_by_mesh[k])) if todo else None
+    while todo:
+        shared = {k: len({b for _, b in clusters_by_mesh[k] if bind_world[b] is not None}) for k in todo}
+        if anchor is not None:
+            mesh_idx, anchor = anchor, None
+        else:
+            mesh_idx = max(todo, key=lambda k: shared[k])
+            if shared[mesh_idx] == 0:
+                mesh_idx = todo[0]
+                model.warnings.append(
+                    f"Warning: mesh {model.meshes[mesh_idx].name} shares no bone with the anchor, using identity space"
+                )
+        todo.remove(mesh_idx)
+        mesh = model.meshes[mesh_idx]
+        spaces = [(b, mesh.inverse_binds[c] @ bind_world[b])
+                  for c, b in clusters_by_mesh[mesh_idx] if bind_world[b] is not None]
+        space = np.eye(4, dtype=np.float64)
+        if spaces:
+            space, votes = vote_mesh_space(spaces)
+            diff = max(float(np.abs(s - space).max()) for _, s in spaces)
+            if diff > 0.05:
+                model.warnings.append(
+                    f"Warning: shared bones disagree on the space of mesh {mesh.name} by {diff:.3f}"
+                    f" (chosen by {votes} of {len({b for b, _ in spaces})} bones)"
+                )
+        if not np.array_equal(space, np.eye(4)):
+            model.mesh_spaces[mesh_idx] = space
+        for c, b in clusters_by_mesh[mesh_idx]:
+            if bind_world[b] is None:
+                bind_world[b] = np.linalg.inv(mesh.inverse_binds[c]) @ space
 
     # Check live pose availability
     pose: Optional[List[np.ndarray]] = None
@@ -972,6 +1037,8 @@ def decode_model_geometry(
         remap = remap_by_mesh.get(mesh_idx, [])
         prim_groups: Dict[int, dict] = {}
 
+        space = getattr(model, "mesh_spaces", {}).get(mesh_idx)
+
         for batch in mesh.batches:
             try:
                 pos_arr = read_0x33_vectors(ram, batch.pos_0x33, model.warnings, f"{mesh.name} pos")
@@ -1021,6 +1088,9 @@ def decode_model_geometry(
                         v_idx = byte_off >> 4
                         if 0 <= v_idx < n_pts and w != 0.0:
                             point_weights[v_idx][bone] = point_weights[v_idx].get(bone, 0.0) + w
+                if space is not None:
+                    pos_arr = pos_arr @ space[:3, :3] + space[3, :3]
+                    norm_arr = norm_arr @ space[:3, :3]
             else:
                 stats["rigid_batches"] += 1
                 bone = 0
