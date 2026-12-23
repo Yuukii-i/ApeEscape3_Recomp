@@ -72,11 +72,11 @@ Notes [INFERRED]:
 - (user) Sharp textures may also be from today: treat both bugs as possible regressions of BIG1/OPT4/IOP1. Check order: SCAN_CHECK run, then ps2EntryRunner_pgo_base1220.exe (no BIG1) and ps2EntryRunner_pgo_big1.exe (BIG1, no OPT4/IOP1) at the same spots.
 
 ## UI pass 2026-12-22 (F12 2D dumps, PS2X_RD_2DREASON=1, logs play_1222_2015 / play_1222_2041)
-- FIXED (FIX-UI8, user check pending for some): stage-clear "completely", briefing monkey icon split and "Faster" far (LSEL3 rules ran on every uiTag-17 screen), morph name bubble (uiTag 6 edge-anchored), car race HUD (uiTag 26 centred).
-- IN PROGRESS (FIX-UI9): level-select arrows and "Level Complete" band jump back to 4:3 (screen check flickered), globes split (rule b caught globes below y=372).
-- Coins over 999 split ("x106" + "7" far right): uiTag 6 digits at x 234-293 and the last one at 382 in the ORIGINAL positions, so the game itself places it there in our build. Check in PCSX2 whether the real game does the same (it should not), then look for the guest-side layout bug.
+- FIXED (FIX-UI8, user-confirmed 2026-12-22): stage-clear "completely", briefing monkey icon split and "Faster" far (LSEL3 rules ran on every uiTag-17 screen), morph name bubble (uiTag 6 edge-anchored), car race HUD (uiTag 26 centred).
+- FIXED (FIX-UI12-14, user-confirmed): level-select arrows, bottom bars, globes and the Level Complete sun; level select is detected by hooking its screen update 0x2B8D34.
+- FIXED (FIX-UI15, user-confirmed): coins over 999 split. Cause was our uiTag-6 side rule, not the game. NOTE: F12 [rd2dr] boxes are AFTER the HUD mapping; positions below were read as raw and must be re-checked.
 - Monkey name after a catch: uiTag 255 (untagged), glyphs at x 122-157, y 229-255; not moved by the HUD code. Compare the PCSX2 position.
 - LIVE line on the results screen: uiTag 19; line pieces x 91-292, 292-333, 333-420 (y 24-68), glint rectangle (tbp 2ce0/2c80) moves 59-465. The PCSX2 screenshot shows the line reaching both 4:3 edges, so ours may be placed differently. The background also switches image abruptly there (user report, not checked).
-- "stage!!" stays at the left edge after sliding out: dump shows it at x -165..81 (partly inside 4:3). PCSX2 save slot 1 is paused at that moment (user, 2026-12-22).
+- FIXED (FIX-UI16, user-confirmed 2026-12-23): stage-clear words visible while waiting and after sliding out. The game parks them just outside its own picture, which is visible in widescreen; they are now pushed out further as they cross the old edge (PS2X_UI_SLIDEOUT).
 - Thin dark lines under some UI sprites (e.g. trophy): likely texture edge sampling when HUD sprites are scaled. Not investigated.
 - Random 3D texture/geometry glitches for single frames (floor turns flat grey, car turns transparent, shutters/floor get rainbow noise): user screenshots 2026-12-22, hard to reproduce, not investigated.
