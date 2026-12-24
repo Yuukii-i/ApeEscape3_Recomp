@@ -27,7 +27,7 @@
 - Kei, Yumi, Spike, Jimmy x 9 moves, monkey x 2. Only the chosen scene is loaded into memory (at most 3 runners).
 - Check: loops join without a jump, nothing is cut off at the picture edge, total size reported.
 
-## Step 2: engine (Sonnet, .cpp only; one line in CMakeLists.txt for a new file)
+## Step 2: engine (.cpp only; one line in CMakeLists.txt for a new file)
 - New file dev/loading_screen.cpp: reads mods/loading, picks the scene by the rules above, draws the effect strips and then the
   characters on the overlay. Files missing = today's behaviour.
 - PS2X_LOADSCREEN=0 turns it off; PS2X_LOADSCREEN_SCENE=<n> forces a scene for testing.
