@@ -41,6 +41,8 @@
 
 - White screens (briefing tunnel): BLACK runners over the game's own white picture (user, 2026-12-24); same pictures, tinted.
 
+- RULE (user, 2026-12-24): fill the empty black or white moments only; never replace the game's transitions. Doors 1 s minimum.
+
 ## Decided
 - Shortest time on screen: 1.5 s (user, 2026-12-24). It can add up to about half a second on the quickest loads.
 
